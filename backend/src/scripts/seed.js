@@ -108,6 +108,10 @@ const IMAGENES_REALES_CATEGORIAS = {
 
 const seedDatabase = async () => {
   try {
+    const { ADMIN_TEST_EMAIL, ADMIN_TEST_PASS, CLIENTE_TEST_EMAIL, CLIENTE_TEST_PASS } = process.env;
+    if (![ADMIN_TEST_EMAIL, ADMIN_TEST_PASS, CLIENTE_TEST_EMAIL, CLIENTE_TEST_PASS].every((valor) => valor?.trim())) {
+      throw new Error("Configura ADMIN_TEST_EMAIL, ADMIN_TEST_PASS, CLIENTE_TEST_EMAIL y CLIENTE_TEST_PASS en backend/.env antes de inicializar los datos.");
+    }
     await connectDB();
     console.log("Limpiando la base de datos...");
     await Promise.all([
@@ -122,15 +126,15 @@ const seedDatabase = async () => {
     console.log("Creando Administrador, Usuario de prueba y Empresa...");
     const admin = new Administrador({
       nombre: "Admin Principal",
-      correo: "admin@electronova.com",
-      contraseña: "password123",
+      correo: ADMIN_TEST_EMAIL.trim().toLowerCase(),
+      contraseña: ADMIN_TEST_PASS,
     });
     const savedAdmin = await admin.save();
 
     const cliente = new Usuario({
       nombre: "Cliente Demo",
-      correo: "cliente@electronova.com",
-      contraseña: "password123",
+      correo: CLIENTE_TEST_EMAIL.trim().toLowerCase(),
+      contraseña: CLIENTE_TEST_PASS,
       rol: "usuario",
     });
     const savedCliente = await cliente.save();

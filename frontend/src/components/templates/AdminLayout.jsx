@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { LayoutDashboard, FolderTree, PackageSearch, LogOut, Menu, X, Store } from 'lucide-react';
+import logoImg from '../../assets/logo.png';
 import './AdminLayout.css';
 
 export default function AdminLayout() {
@@ -25,7 +26,7 @@ export default function AdminLayout() {
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
-            <span className="logo-foco">💡</span>
+            <img src={logoImg} alt="ELECTRONOVA" width="32" height="32" />
             {sidebarOpen && <span>Admin Panel</span>}
           </div>
           <button className="btn-toggle-sidebar mobile-only" onClick={toggleSidebar}>

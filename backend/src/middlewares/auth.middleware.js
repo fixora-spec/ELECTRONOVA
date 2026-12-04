@@ -1,8 +1,8 @@
 import jwt from "jsonwebtoken";
+import { obtenerSecretoJwt } from "../config/jwt.js";
 import mongoose from "mongoose";
 import { Administrador } from "../models/Administrador.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || "super_secreto_desarrollo_2026";
 const ROLES_ADMIN = ["ADMIN", "ADMINISTRATOR", "ADMINISTRADOR"];
 
 // Verificación de autenticación JWT
@@ -25,7 +25,7 @@ const authMiddleware = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || JWT_SECRET);
+    const decoded = jwt.verify(token, obtenerSecretoJwt());
     req.admin = decoded;
     req.user = decoded;
     return next();

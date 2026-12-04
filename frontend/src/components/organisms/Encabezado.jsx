@@ -8,10 +8,12 @@ import {
   Building2,
   Mail,
   LogOut,
-  Shield
+  Shield,
+  ShoppingCart
 } from 'lucide-react';
 
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useCarrito } from '../../hooks/useCarrito';
 import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
 import './Encabezado.css';
@@ -19,6 +21,7 @@ import './Encabezado.css';
 const Encabezado = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { cantidadTotal } = useCarrito();
   const navigate = useNavigate();
 
   const toggleMenu = () => {
@@ -184,6 +187,21 @@ const Encabezado = () => {
           )}
 
           <div className="acciones-iconos">
+            <NavLink
+              to="/carrito"
+              className="encabezado-carrito"
+              onClick={closeMenu}
+              aria-label={`Carrito, ${cantidadTotal} ${cantidadTotal === 1 ? 'artículo' : 'artículos'}`}
+            >
+              <ShoppingCart size={21} aria-hidden="true" />
+              <span className="encabezado-carrito-texto">Carrito</span>
+              {cantidadTotal > 0 && (
+                <span className="encabezado-carrito-contador" aria-hidden="true">
+                  {cantidadTotal > 99 ? '99+' : cantidadTotal}
+                </span>
+              )}
+            </NavLink>
+
             {/* Menú usuario en escritorio */}
             <div className="admin-desktop">
               {!isAuthenticated ? (

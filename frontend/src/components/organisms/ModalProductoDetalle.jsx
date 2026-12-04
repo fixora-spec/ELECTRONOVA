@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import './ModalProductoDetalle.css';
 
+import BotonAgregarCarrito from '../atoms/BotonAgregarCarrito';
 import BotonCerrarModal from '../atoms/BotonCerrarModal';
 import PrecioProducto from '../atoms/PrecioProducto';
 import EtiquetaEstado from '../atoms/EtiquetaEstado';
@@ -51,6 +52,8 @@ export default function ModalProductoDetalle({ producto, onClose }) {
             {producto.descripcionCorta && (
               <p className="detalle-descripcion-corta">{producto.descripcionCorta}</p>
             )}
+
+            <BotonAgregarCarrito producto={producto} />
 
             <hr className="detalle-separador" />
 

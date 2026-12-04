@@ -1,11 +1,10 @@
 // Página de contacto
 import { useState } from "react";
+import { telefonoVisible, useWhatsApp } from "../../context/WhatsAppContext";
 import "./Contacto.css";
 
 // Datos de contacto
 const DATOS_CONTACTO = {
-  telefono: "+51 987 654 321",
-  whatsapp: "51987654321",
   correo: "ventas@electronova.com",
   direccion: "Av. Principal 123, Celendín - Perú",
   horario: { dias: "Lunes a sábado", horas: "8:00 a. m. a 6:00 p. m." },
@@ -38,12 +37,14 @@ function IconoContacto({ nombre, className = "" }) {
 function Contacto() {
   const [mensaje, setMensaje] = useState("");
   const [enlacePreparado, setEnlacePreparado] = useState("");
-  const chatDirecto = `https://wa.me/${DATOS_CONTACTO.whatsapp}?text=${encodeURIComponent("Hola, ELECTRONOVA. Quisiera consultar sobre sus productos.")}`;
+  const { consultas, cargando } = useWhatsApp();
+  const chatDirecto = consultas ? `https://wa.me/${consultas}?text=${encodeURIComponent("Hola, ELECTRONOVA. Quisiera consultar sobre sus productos.")}` : undefined;
   const enlaceMapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DATOS_CONTACTO.direccion)}`;
   const mapa = `https://maps.google.com/maps?q=${encodeURIComponent(DATOS_CONTACTO.referenciaMapa)}&z=14&output=embed`;
 
   function prepararConsulta(evento) {
     evento.preventDefault();
+    if (!consultas) return;
     const formulario = evento.currentTarget;
     const datos = new FormData(formulario);
     const nombre = String(datos.get("nombre") || "").trim();
@@ -71,7 +72,7 @@ function Contacto() {
       consulta,
     ].filter((linea) => linea !== null).join("\n");
 
-    const enlace = `https://wa.me/${DATOS_CONTACTO.whatsapp}?text=${encodeURIComponent(texto)}`;
+    const enlace = `https://wa.me/${consultas}?text=${encodeURIComponent(texto)}`;
     setEnlacePreparado(enlace);
     window.open(enlace, "_blank", "noopener,noreferrer");
   }
@@ -87,7 +88,7 @@ function Contacto() {
             <p>¿Buscas un producto, necesitas una cotización o tienes alguna duda?
               Cuéntanos qué necesitas y conversemos.</p>
             <div className="contacto-acciones">
-              <a className="contacto-boton contacto-boton-amarillo" href={chatDirecto}
+              <a className="contacto-boton contacto-boton-amarillo" href={chatDirecto} aria-disabled={!chatDirecto}
                 target="_blank" rel="noopener noreferrer">
                 <IconoContacto nombre="mensaje" /> Hablar por WhatsApp
               </a>
@@ -113,10 +114,10 @@ function Contacto() {
       {/* Medios de contacto y formulario */}
       <div className="contacto-contenedor contacto-cuerpo">
         <section className="contacto-datos" aria-label="Nuestros medios de contacto">
-          <a className="contacto-dato" href={`tel:${DATOS_CONTACTO.telefono.replace(/[^\d+]/g, "")}`}>
+          <a className="contacto-dato" href={consultas ? `tel:+${consultas}` : undefined}>
             <span className="contacto-dato-icono"><IconoContacto nombre="telefono" /></span>
             <span><span className="contacto-dato-titulo">Llámanos</span>
-              <strong>{DATOS_CONTACTO.telefono}</strong><span className="contacto-dato-detalle">Conversemos sobre lo que necesitas</span></span>
+              <strong>{telefonoVisible(consultas)}</strong><span className="contacto-dato-detalle">Conversemos sobre lo que necesitas</span></span>
           </a>
           <a className="contacto-dato" href={`mailto:${DATOS_CONTACTO.correo}`}>
             <span className="contacto-dato-icono"><IconoContacto nombre="correo" /></span>
@@ -148,7 +149,7 @@ function Contacto() {
                 </div>
                 <div className="contacto-campo">
                   <label htmlFor="contacto-telefono">Teléfono <span className="contacto-opcional">(opcional)</span></label>
-                  <input id="contacto-telefono" name="telefono" type="tel" placeholder="Ej. 987 654 321"
+                  <input id="contacto-telefono" name="telefono" type="tel" placeholder="Ej. 9XX XXX XXX"
                     autoComplete="tel" maxLength={25} />
                 </div>
               </div>
@@ -177,10 +178,12 @@ function Contacto() {
                   <span>Mínimo 10 caracteres.</span><span>{mensaje.length}/1200</span>
                 </div>
               </div>
-              <button className="contacto-boton contacto-boton-azul" type="submit">
+              <button className="contacto-boton contacto-boton-azul" type="submit" disabled={!consultas}>
                 <IconoContacto nombre="mensaje" /> Continuar en WhatsApp <IconoContacto nombre="flecha" />
               </button>
-              <p className="contacto-envio-nota">Se abrirá WhatsApp con tu consulta. Tú confirmas el envío del mensaje.</p>
+              <p className="contacto-envio-nota">{consultas
+                ? "Se abrirá WhatsApp con tu consulta. Tú confirmas el envío del mensaje."
+                : cargando ? "Cargando el contacto de WhatsApp…" : "WhatsApp no está disponible. Puedes escribirnos al correo de la tienda."}</p>
               {enlacePreparado && (
                 <div className="contacto-estado" role="status">
                   <IconoContacto nombre="check" />
@@ -212,7 +215,7 @@ function Contacto() {
               <IconoContacto nombre="mensaje" className="contacto-atencion-icono" />
               <h2>¿Prefieres escribirnos directamente?</h2>
               <p>Inicia una conversación y cuéntanos qué estás buscando.</p>
-              <a className="contacto-boton contacto-boton-blanco" href={chatDirecto}
+              <a className="contacto-boton contacto-boton-blanco" href={chatDirecto} aria-disabled={!chatDirecto}
                 target="_blank" rel="noopener noreferrer">Abrir WhatsApp <IconoContacto nombre="flecha" /></a>
             </section>
           </aside>

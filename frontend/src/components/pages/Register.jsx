@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Lock, Mail, User, Eye, EyeOff, ShieldCheck, Zap, HeadphonesIcon, CheckCircle2 } from 'lucide-react';
+import logoImg from '../../assets/logo.png';
 import './Login.css';
 
 function Register() {
@@ -158,7 +159,7 @@ function Register() {
 
           <div className="login-header-form register-header-pro">
             <div className="register-brand-badge">
-              <span className="logo-foco">💡</span>
+              <img src={logoImg} alt="" width="36" height="36" />
               <span className="brand-text">ELECTRONOVA</span>
             </div>
             <span className="register-pill-subtitle">Registro de Cliente</span>

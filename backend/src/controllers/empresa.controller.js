@@ -1,3 +1,4 @@
+import { obtenerWhatsAppConsultas, obtenerWhatsAppPedidos } from "../config/whatsapp.js";
 import { empresaService } from "../services/empresa.service.js";
 
 // Consulta de información de empresa
@@ -15,4 +16,9 @@ const getEmpresa = async (req, res) => {
   }
 };
 
-export { getEmpresa };
+const getWhatsAppEmpresa = (_req, res) => res.json({
+  consultas: obtenerWhatsAppConsultas(),
+  pedidos: obtenerWhatsAppPedidos(),
+});
+
+export { getEmpresa, getWhatsAppEmpresa };

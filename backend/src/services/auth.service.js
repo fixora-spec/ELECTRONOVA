@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { obtenerSecretoJwt } from "../config/jwt.js";
 import dns from "node:dns/promises";
 import { Administrador } from "../models/Administrador.js";
 import { Usuario } from "../models/Usuario.js";
@@ -114,7 +115,7 @@ const formatearCredenciales = (cuenta, rolStr) => {
 };
 
 const crearSesionYTokens = async ({ cuenta, rolStr, duracionToken = "15m", browser, ip }) => {
-  const jwtSecret = process.env.JWT_SECRET || "super_secreto_desarrollo_2026";
+  const jwtSecret = obtenerSecretoJwt();
 
   const accessToken = jwt.sign(
     { id: cuenta._id, correo: cuenta.correo, rol: rolStr },
@@ -267,7 +268,7 @@ const authService = {
       throw err;
     }
 
-    const jwtSecret = process.env.JWT_SECRET || "super_secreto_desarrollo_2026";
+    const jwtSecret = obtenerSecretoJwt();
 
     // 1. Verificar firma y expiración del refresh token
     let payload;
@@ -385,7 +386,7 @@ const authService = {
       throw err;
     }
 
-    const secret = (process.env.JWT_SECRET || "super_secreto_desarrollo_2026") + cuenta.contraseña;
+    const secret = obtenerSecretoJwt() + cuenta.contraseña;
     const token = jwt.sign({ correo: cuenta.correo, id: cuenta._id }, secret, {
       expiresIn: "15m",
     });
@@ -413,7 +414,7 @@ const authService = {
       throw err;
     }
 
-    const secret = (process.env.JWT_SECRET || "super_secreto_desarrollo_2026") + cuenta.contraseña;
+    const secret = obtenerSecretoJwt() + cuenta.contraseña;
 
     try {
       jwt.verify(token, secret);

@@ -1,14 +1,16 @@
 // Tarjeta de producto en catálogo
+import BotonAgregarCarrito from '../atoms/BotonAgregarCarrito';
+import { getProductoImagen } from '../../services/api';
 import PrecioProducto from '../atoms/PrecioProducto';
 import './TarjetaProducto.css';
 
-const TarjetaProducto = ({ imagen, titulo, precio, onClick }) => {
+const TarjetaProducto = ({ producto, onClick }) => {
   return (
     <article className="tarjeta-producto">
       <div className="producto-imagen">
         <img
-          src={imagen}
-          alt={titulo}
+          src={getProductoImagen(producto)}
+          alt={producto.nombre}
           loading="lazy"
           onError={(e) => {
             e.target.src = 'https://via.placeholder.com/300';
@@ -17,21 +19,19 @@ const TarjetaProducto = ({ imagen, titulo, precio, onClick }) => {
       </div>
 
       <div className="producto-info">
-        <h3 className="producto-titulo">{titulo}</h3>
+        <h3 className="producto-titulo">{producto.nombre}</h3>
 
         <div className="producto-footer">
-          <PrecioProducto precio={precio} className="producto-precio" />
+          <PrecioProducto precio={producto.precio} className="producto-precio" />
 
           <button
             className="producto-ver"
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (onClick) onClick();
-            }}
+            onClick={onClick}
           >
             Ver detalle
           </button>
+          <BotonAgregarCarrito producto={producto} />
         </div>
       </div>
     </article>

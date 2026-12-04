@@ -39,8 +39,8 @@
   color: var(--accent-yellow);
 }
 
-.sidebar-logo .logo-foco {
-  font-size: 1.5rem;
+.sidebar-logo img {
+  border-radius: 4px;
 }
 
 .admin-sidebar.closed .sidebar-logo {

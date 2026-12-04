@@ -2,7 +2,9 @@ import axios from 'axios';
 
 // Resolución de URL del servidor
 const resolveBaseUrl = () => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  const envUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+  // La ficha compartida también debe funcionar cuando la API pública usa otro dominio o prefijo.
+  if (envUrl && (import.meta.env.PROD || envUrl.startsWith('/'))) return envUrl;
   if (typeof window !== 'undefined' && window.location?.hostname) {
     try {
       const parsed = envUrl ? new URL(envUrl) : null;
@@ -120,7 +122,7 @@ api.interceptors.response.use(
         sessionStorage.removeItem('user');
         sessionStorage.removeItem('admin');
 
-        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/')) {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);

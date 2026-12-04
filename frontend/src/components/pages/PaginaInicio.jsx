@@ -5,7 +5,6 @@ import SeccionHero from '../organisms/SeccionHero';
 import TarjetaProducto from '../molecules/TarjetaProducto';
 import ModalProductoDetalle from '../organisms/ModalProductoDetalle';
 import { productosService } from '../../services/productos.service';
-import { getProductoImagen } from '../../services/api';
 import './PaginaInicio.css';
 
 function PaginaInicio() {
@@ -61,11 +60,7 @@ function PaginaInicio() {
                 productosDestacados.map((prod) => (
                   <TarjetaProducto
                     key={prod._id || prod.idProducto}
-                    id={prod._id || prod.idProducto}
-                    titulo={prod.nombre}
-                    precio={prod.precio}
-                    imagen={getProductoImagen(prod, 'https://via.placeholder.com/300')}
-                    estado={prod.estado}
+                    producto={prod}
                     onClick={() => abrirDetalleProducto(prod)}
                   />
                 ))
