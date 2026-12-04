@@ -425,11 +425,7 @@ function Productos() {
                   productos.map((prod) => (
                     <TarjetaProducto
                       key={prod._id || prod.idProducto}
-                      id={prod._id || prod.idProducto}
-                      titulo={prod.nombre}
-                      precio={prod.precio}
-                      imagen={getProductoImagen(prod, 'https://via.placeholder.com/300')}
-                      estado={prod.estado}
+                      producto={prod}
                       onClick={() => abrirDetalleProducto(prod)}
                     />
                   ))

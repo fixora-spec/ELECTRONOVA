@@ -21,3 +21,9 @@ export const authLimiter = crearLimitador(
   200,
   "Demasiados intentos de autenticación. Intente de nuevo en 15 minutos."
 );
+
+export const pedidosLimiter = crearLimitador(
+  12,
+  12,
+  "Se alcanzó el límite de solicitudes de pedido. Intenta de nuevo en 15 minutos."
+);

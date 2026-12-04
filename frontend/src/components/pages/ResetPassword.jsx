@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Lock, EyeOff, Eye, Save } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
+import logoImg from '../../assets/logo.png';
 import './Login.css';
 
 function ResetPassword() {
@@ -54,7 +55,7 @@ function ResetPassword() {
           {/* Cabecera */}
           <div className="login-header-form" style={{ textAlign: 'center' }}>
             <div className="logo-electronova-form" style={{ justifyContent: 'center' }}>
-              <span className="logo-foco">💡</span> ELECTRONOVA
+              <img src={logoImg} alt="" width="36" height="36" /> ELECTRONOVA
             </div>
             <h2>Crear Nueva Contraseña</h2>
             <p>Ingresa tu nueva contraseña a continuación.</p>

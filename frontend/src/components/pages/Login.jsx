@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { esRolAdmin } from '../../context/AuthContext';
 import { Lock, Mail, Settings, Folder, Users, Eye, EyeOff,} from 'lucide-react';
+import logoImg from '../../assets/logo.png';
 import './Login.css';
 
 function Login() {
@@ -91,7 +92,7 @@ function Login() {
         <div className="login-caja-blanca">
           <div className="login-header-form">
             <div className="logo-electronova-form">
-              <span className="logo-foco">💡</span> ELECTRONOVA
+              <img src={logoImg} alt="" width="36" height="36" /> ELECTRONOVA
             </div>
             <span className="logo-slogan-form">Catálogo de Productos Eléctricos</span>
 

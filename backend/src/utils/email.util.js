@@ -1,4 +1,7 @@
+import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
+
+const logoCid = "logo-electronova@electronova";
 
 // Configuración de transporte SMTP
 const getTransporter = () =>
@@ -22,7 +25,7 @@ const enviarCorreoRecuperacion = async ({ destinatario, nombre, resetLink }) => 
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
         <div style="text-align: center; margin-bottom: 25px;">
-          <h1 style="color: #0f172a; margin: 0; font-size: 24px;">💡 ELECTRONOVA</h1>
+          <h1 style="color: #0f172a; margin: 0; font-size: 24px;"><img src="cid:${logoCid}" alt="" width="30" height="39" style="vertical-align: middle; background-color: #ffffff;"> ELECTRONOVA</h1>
           <p style="color: #64748b; margin-top: 5px; font-size: 14px;">Soluciones Eléctricas</p>
         </div>
         <h2 style="color: #0f172a; font-size: 18px; margin-bottom: 12px;">Recuperación de Contraseña</h2>
@@ -36,6 +39,13 @@ const enviarCorreoRecuperacion = async ({ destinatario, nombre, resetLink }) => 
         <p style="color: #94a3b8; font-size: 12px;">Si tú no solicitaste este cambio, puedes ignorar este mensaje tranquilamente. Tu cuenta sigue estando protegida.</p>
       </div>
     `,
+    attachments: [{
+      filename: "logo-electronova.png",
+      path: fileURLToPath(new URL("../assets/logo-boleta.png", import.meta.url)),
+      cid: logoCid,
+      contentType: "image/png",
+      contentDisposition: "inline",
+    }],
   };
 
   return await transporter.sendMail(mailOptions);

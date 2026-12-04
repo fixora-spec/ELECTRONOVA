@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Mail, ArrowLeft, Send } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
+import logoImg from '../../assets/logo.png';
 import './Login.css';
 
 function ForgotPassword() {
@@ -34,7 +35,7 @@ function ForgotPassword() {
           {/* Cabecera */}
           <div className="login-header-form" style={{ textAlign: 'center' }}>
             <div className="logo-electronova-form" style={{ justifyContent: 'center' }}>
-              <span className="logo-foco">💡</span> ELECTRONOVA
+              <img src={logoImg} alt="" width="36" height="36" /> ELECTRONOVA
             </div>
             <h2>Recuperar Contraseña</h2>
             <p>Ingresa tu correo para recibir un enlace de recuperación.</p>

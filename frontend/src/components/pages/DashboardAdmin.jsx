@@ -5,6 +5,7 @@ import { FolderTree, PackageSearch, PlusCircle, LayoutDashboard } from 'lucide-r
 import { useNavigate } from 'react-router-dom';
 import { productosService } from '../../services/productos.service';
 import { categoriasService } from '../../services/categorias.service';
+import VerificarBoleta from '../organisms/VerificarBoleta';
 import './DashboardAdmin.css';
 
 function DashboardAdmin() {
@@ -90,6 +91,7 @@ function DashboardAdmin() {
           </button>
         </div>
       </div>
+      <VerificarBoleta />
     </div>
   );
 }

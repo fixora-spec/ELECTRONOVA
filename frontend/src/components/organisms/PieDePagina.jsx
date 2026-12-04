@@ -1,9 +1,12 @@
 // Pie de página
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { telefonoVisible, useWhatsApp } from '../../context/WhatsAppContext';
+import logoImg from '../../assets/logo.png';
 import './PieDePagina.css';
 
 const PieDePagina = () => {
+  const { consultas } = useWhatsApp();
   const handleScrollTop = () => {
     window.scrollTo({
       top: 0,
@@ -19,9 +22,7 @@ const PieDePagina = () => {
         <div className="pie-columna">
           <Link to="/" onClick={handleScrollTop} className="pie-logo-link" title="Ir al inicio">
             <div className="pie-logo">
-              <div className="logo-icono logo-icono-blanco">
-                <span className="logo-foco">💡</span>
-              </div>
+              <img src={logoImg} alt="" width="45" height="45" />
               <div className="logo-texto">
                 <span className="logo-electronova-blanco">ELECTRONOVA</span>
                 <span className="logo-slogan-blanco">Soluciones eléctricas para un mejor futuro</span>
@@ -34,7 +35,10 @@ const PieDePagina = () => {
           <div className="pie-redes">
             <span className="red-icono">f</span>
             <span className="red-icono">ig</span>
-            <span className="red-icono">wa</span>
+            {consultas && (
+              <a className="red-icono" href={`https://wa.me/${consultas}`} target="_blank"
+                rel="noopener noreferrer" aria-label="WhatsApp de ELECTRONOVA">wa</a>
+            )}
             <span className="red-icono">yt</span>
           </div>
         </div>
@@ -58,10 +62,12 @@ const PieDePagina = () => {
               <MapPin size={18} />
               <span>Av. Principal 123, Celendín - Perú</span>
             </li>
-            <li>
-              <Phone size={18} />
-              <span>+51 987 654 321</span>
-            </li>
+            {consultas && (
+              <li>
+                <Phone size={18} />
+                <a href={`tel:+${consultas}`}>{telefonoVisible(consultas)}</a>
+              </li>
+            )}
             <li>
               <Mail size={18} />
               <span>ventas@electronova.com</span>

@@ -15,6 +15,11 @@ import { AdminCategorias } from "./components/pages/AdminCategorias";
 import { AdminProductos } from "./components/pages/AdminProductos";
 import AdminLayout from "./components/templates/AdminLayout";
 import RutaPrivada from "./components/templates/RutaPrivada";
+import BotonWhatsApp from "./components/atoms/BotonWhatsApp";
+import { WhatsAppProvider } from "./context/WhatsAppContext";
+import { CarritoProvider } from "./context/CarritoContext";
+import { Carrito } from "./components/pages/Carrito";
+import { Pedido } from "./components/pages/Pedido";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ErrorBoundary from "./components/utilities/ErrorBoundary";
 
@@ -35,11 +40,14 @@ const ScrollToTop = () => {
 
 // Plantilla pública
 const PublicLayout = () => (
-  <>
-    <Encabezado />
-    <Outlet />
-    <PieDePagina />
-  </>
+  <WhatsAppProvider>
+    <CarritoProvider>
+      <Encabezado />
+      <Outlet />
+      <PieDePagina />
+      <BotonWhatsApp />
+    </CarritoProvider>
+  </WhatsAppProvider>
 );
 
 // Enrutador principal
@@ -53,6 +61,8 @@ function App() {
           <Route element={<PublicLayout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route path="/productos" element={<Productos />} />
+            <Route path="/carrito" element={<Carrito />} />
+            <Route path="/pedido/:codigo" element={<Pedido />} />
             <Route path="/nosotros" element={<Nosotros />} />
             <Route path="/contacto" element={<Contacto />} />
             <Route path="/login" element={<Login />} />

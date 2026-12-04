@@ -8,6 +8,7 @@ import dotenv from "dotenv";
 import { apiLimiter } from "./middlewares/rateLimiter.middleware.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
+import { pedidosRoutes } from "./routes/pedidos.routes.js";
 import { categoriasRoutes } from "./routes/categorias.routes.js";
 import { empresaRoutes } from "./routes/empresa.routes.js";
 import { usuariosRoutes } from "./routes/usuarios.routes.js";
@@ -81,6 +82,7 @@ app.use(["/refresh", "/api/refresh"], (req, res, next) => {
   authRoutes(req, res, next);
 });
 app.use(["/productos", "/api/productos"], productosRoutes);
+app.use(["/pedidos", "/api/pedidos"], pedidosRoutes);
 app.use(["/categorias", "/api/categorias"], categoriasRoutes);
 app.use(["/empresa", "/api/empresa"], empresaRoutes);
 app.use(["/usuarios", "/api/usuarios"], usuariosRoutes);

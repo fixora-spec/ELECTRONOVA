@@ -1,0 +1,36 @@
+.producto-agregar-carrito {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--accent-yellow);
+  color: var(--primary-blue);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.producto-agregar-carrito > svg {
+  flex-shrink: 0;
+}
+
+.producto-agregar-carrito:hover:not(:disabled) {
+  background: var(--accent-yellow-hover);
+}
+
+.producto-agregar-carrito:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
+}
+
+.producto-agregar-carrito:disabled {
+  background: #e9edf1;
+  color: #536477;
+  cursor: default;
+}

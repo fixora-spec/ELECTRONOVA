@@ -79,7 +79,7 @@ export const AuthProvider = ({ children }) => {
           guardarSesionLocal(cuenta, tokenActual, adminObj);
         }
       } catch {
-        if (!cancelado && sessionStorage.getItem('token') === 'cookie-session') {
+        if (!cancelado && (!sessionStorage.getItem('token') || sessionStorage.getItem('token') === 'cookie-session')) {
           limpiarSesionLocal();
         }
       }

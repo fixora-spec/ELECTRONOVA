@@ -1,0 +1,31 @@
+.boton-whatsapp-flotante {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #087e46;
+  color: white;
+  box-shadow: 0 3px 12px rgb(0 43 22 / 28%);
+}
+
+.boton-whatsapp-flotante svg { width: 28px; height: 28px; }
+.boton-whatsapp-flotante:hover { background: #056338; }
+.boton-whatsapp-flotante:focus-visible {
+  outline: 3px solid #ffc525;
+  outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+  .boton-whatsapp-flotante {
+    width: 48px;
+    height: 48px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
