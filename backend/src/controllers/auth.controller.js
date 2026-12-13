@@ -234,6 +234,27 @@ const resetPassword = async (req, res) => {
   return res.json({ message: "Contraseña actualizada. Vuelve a iniciar sesión." });
 };
 
+const claveAdmin = z.object({
+  actual: z.string().min(5).max(30),
+  nueva: z.string().min(12).max(30).regex(/\p{L}/u).regex(/[0-9]/)
+    .refine(valor => valor.trim() === valor && !/[\u0000-\u001f\u007f]/.test(valor)),
+  confirmar: z.string().max(30),
+}).strict();
+
+export async function cambiarClaveAdmin(req, res) {
+  if (req.get("X-Electronova") !== "admin" || !req.is("application/json")) {
+    return res.status(403).json({ message: "Solicitud no admitida." });
+  }
+  const { actual, nueva, confirmar } = validar(claveAdmin, req.body,
+    "Revisa la contraseña actual y usa una nueva de 12 a 30 caracteres con al menos una letra y un número.");
+  if (nueva !== confirmar) return res.status(400).json({ message: "Las contraseñas no coinciden." });
+  if (nueva === actual) return res.status(400).json({ message: "Elige una contraseña distinta de la actual." });
+  await authService.cambiarClaveAdmin(req.admin.id, actual, nueva);
+  res.clearCookie("authToken", { path: "/" });
+  res.clearCookie("refreshToken", { path: "/" });
+  return res.json({ message: "Contraseña actualizada. Vuelve a iniciar sesión." });
+}
+
 const authController = {
   solicitarRegistro,
   register,

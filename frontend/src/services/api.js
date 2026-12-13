@@ -8,7 +8,8 @@ export const fotoDisponible = url => !url?.startsWith('/catalogo/') || fotosLoca
 const resolveBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
   // La ficha compartida también debe funcionar cuando la API pública usa otro dominio o prefijo.
-  if (envUrl && (import.meta.env.PROD || envUrl.startsWith('/'))) return envUrl;
+  if (import.meta.env.PROD) return envUrl || '/api';
+  if (envUrl?.startsWith('/')) return envUrl;
   if (typeof window !== 'undefined' && window.location?.hostname) {
     try {
       const parsed = envUrl ? new URL(envUrl) : null;

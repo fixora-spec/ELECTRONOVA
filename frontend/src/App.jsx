@@ -27,6 +27,7 @@ const Contacto = lazy(() => import("./components/pages/Contacto").then(modulo =>
 const Pedido = lazy(() => import("./components/pages/Pedido"));
 const AdminPedidos = lazy(() => import("./components/pages/AdminPedidos").then(modulo => ({ default: modulo.AdminPedidos })));
 const AdminMensajes = lazy(() => import("./components/pages/AdminMensajes"));
+const ClaveAdmin = lazy(() => import("./components/pages/ClaveAdmin"));
 const esperaCuenta = <p role="status">Cargando formulario…</p>;
 const esperaPedido = <p role="status">Cargando el pedido…</p>;
 
@@ -87,6 +88,7 @@ function App() {
               <Route path="/admin/pedidos" element={<Suspense fallback={esperaPedido}><AdminPedidos /></Suspense>} />
               <Route path="/admin/mensajes" element={<Suspense fallback={<p role="status">Cargando mensajes…</p>}><AdminMensajes /></Suspense>} />
               <Route path="/admin/productos" element={<AdminProductos />} />
+              <Route path="/admin/contrasena" element={<Suspense fallback={esperaCuenta}><ClaveAdmin /></Suspense>} />
             </Route>
           </Route>
         </Routes>

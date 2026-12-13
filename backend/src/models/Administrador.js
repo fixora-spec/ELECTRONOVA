@@ -8,6 +8,7 @@ const AdministradorSchema = new Schema(
     correo: { type: String, required: true, unique: true },
     contraseña: { type: String, required: true },
     rol: { type: String, default: "ADMINISTRATOR" },
+    versionAcceso: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: false,

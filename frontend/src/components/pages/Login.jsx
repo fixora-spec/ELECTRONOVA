@@ -100,6 +100,11 @@ function Login() {
             <span className="logo-slogan-form">Catálogo de Productos Eléctricos</span>
 
             <h2>Iniciar sesión</h2>
+            {state?.claveAdminActualizada && !error && (
+              <p role="status" style={{ color: '#076345', lineHeight: 1.45 }}>
+                Contraseña actualizada. Inicia sesión con tu nueva contraseña.
+              </p>
+            )}
             {state?.intento && <p className="register-header-desc">Al ingresar como cliente, añadiremos el producto a tu carrito.</p>}
           </div>
 
@@ -111,6 +116,7 @@ function Login() {
                 <Mail size={18} className="input-icon-left" />
                 <input
                   type="email"
+                  autoComplete="username"
                   aria-label="Correo electrónico"
                   placeholder="Correo electrónico"
                   value={correo}
@@ -125,6 +131,7 @@ function Login() {
                 <Lock size={18} className="input-icon-left" />
                 <input
                   type={mostrarPass ? 'text' : 'password'}
+                  autoComplete="current-password"
                   aria-label="Contraseña"
                   placeholder="Contraseña"
                   value={contraseña}

@@ -118,8 +118,7 @@ const huella = token => createHash("sha256").update(token).digest("hex");
 
 const generarTokens = (user, sid, recordarme, versionAcceso = 0) => {
   const secret = obtenerSecretoJwt();
-  const base = { id: String(user._id), sid: String(sid), rol: user.rol };
-  if (user.rol === "CLIENTE") base.versionAcceso = versionAcceso;
+  const base = { id: String(user._id), sid: String(sid), rol: user.rol, versionAcceso };
   const segundos = (recordarme ? 30 : 7) * 24 * 60 * 60;
   const accessToken = jwt.sign(
     { ...base, correo: user.correo, type: "access" }, secret, { expiresIn: "15m" }
@@ -132,7 +131,8 @@ const generarTokens = (user, sid, recordarme, versionAcceso = 0) => {
 
 const crearSesionYTokens = async ({ cuenta, rolStr, recordarme = false, browser, ip }) => {
   const sesion = new Sesion({ userId: cuenta._id, browser, ip });
-  const tokens = generarTokens(formatearCredenciales(cuenta, rolStr), sesion._id, recordarme, cuenta.desbloqueos?.length);
+  const version = rolStr === "ADMINISTRATOR" ? cuenta.versionAcceso : cuenta.desbloqueos?.length;
+  const tokens = generarTokens(formatearCredenciales(cuenta, rolStr), sesion._id, recordarme, version);
   sesion.refreshToken = huella(tokens.refreshToken);
   sesion.expiresAt = new Date(Date.now() + tokens.refreshMaxAge);
   await sesion.save();
@@ -264,7 +264,9 @@ const authService = {
     const esAdmin = rol === "ADMINISTRATOR";
     const modelo = esAdmin ? Administrador : Usuario;
     const cuenta = await modelo.findById(id).select(esAdmin ? "-contraseña" : "-contraseña " + camposCuenta);
-    if (!cuenta || (esAdmin && !esAdministrador(cuenta))) throw sesionInvalida();
+    if (!cuenta || (esAdmin && (!esAdministrador(cuenta) || versionAcceso !== (cuenta.versionAcceso ?? 0)))) {
+      throw sesionInvalida();
+    }
     const perfil = formatearCredenciales(cuenta, esAdmin ? "ADMINISTRATOR" : "CLIENTE");
     if (!esAdmin) {
       // El desbloqueo invalida tanto el token de acceso como el de renovación
@@ -333,6 +335,20 @@ const authService = {
     });
   },
 
+  async cambiarClaveAdmin(id, actual, nueva) {
+    const cuenta = await Administrador.findById(id);
+    if (!esAdministrador(cuenta)) throw sesionInvalida();
+    if (!await cuenta.comparePassword(actual)) {
+      throw Object.assign(new Error("La contraseña actual es incorrecta."), { status: 400 });
+    }
+    // La misma escritura invalida los tokens emitidos antes del cambio.
+    const resultado = await Administrador.updateOne({
+      _id: cuenta._id, correo: cuenta.correo, rol: cuenta.rol, contraseña: cuenta.contraseña,
+    }, { $set: { contraseña: await argon2.hash(nueva) }, $inc: { versionAcceso: 1 } });
+    if (resultado.modifiedCount !== 1) throw sesionInvalida();
+    await Sesion.deleteMany({ userId: cuenta._id });
+  },
+
   async restablecerContraseña({ correo, permiso, nuevaContrasena }) {
     const validacion = passwordNueva.safeParse(nuevaContrasena);
     if (!validacion.success) {
@@ -346,7 +362,10 @@ const authService = {
     // que la cuenta conserve la contraseña asociada al permiso.
     const resultado = await modelo.updateOne({
       _id: cuenta._id, correo, contraseña: cuenta.contraseña,
-    }, { $set: { contraseña: await argon2.hash(nuevaContrasena) } });
+    }, {
+      $set: { contraseña: await argon2.hash(nuevaContrasena) },
+      ...(modelo === Administrador ? { $inc: { versionAcceso: 1 } } : {}),
+    });
     if (resultado.modifiedCount !== 1) throw permisoInvalido();
     await Sesion.deleteMany({ userId: cuenta._id });
   },

@@ -10,5 +10,11 @@ const fotos = existsSync(carpeta) ? readdirSync(carpeta, { withFileTypes: true }
 
 export default defineConfig({
   define: { 'import.meta.env.FOTOS_CATALOGO': JSON.stringify(fotos) },
+  // La información para clientes debe poder leerse incluso sin ejecutar React.
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'privacidad.html', 'condiciones.html'],
+    },
+  },
   plugins: [react()],
 })
