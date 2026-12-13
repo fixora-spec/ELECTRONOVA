@@ -3,6 +3,7 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 COPY frontend/index.html frontend/privacidad.html frontend/condiciones.html frontend/vite.config.js ./
+COPY frontend/public/favicon.ico ./public/favicon.ico
 COPY frontend/src ./src
 RUN npm run build
 

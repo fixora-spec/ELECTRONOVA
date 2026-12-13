@@ -3,6 +3,8 @@
 !frontend/index.html
 !frontend/privacidad.html
 !frontend/condiciones.html
+!frontend/public/
+!frontend/public/favicon.ico
 !frontend/vite.config.js
 !frontend/package*.json
 !frontend/src/
