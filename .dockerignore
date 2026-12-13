@@ -1,6 +1,8 @@
 **
 !frontend/
 !frontend/index.html
+!frontend/privacidad.html
+!frontend/condiciones.html
 !frontend/vite.config.js
 !frontend/package*.json
 !frontend/src/

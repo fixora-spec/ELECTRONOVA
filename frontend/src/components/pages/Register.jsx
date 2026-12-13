@@ -311,7 +311,11 @@ function Register() {
               </div>
             </div>
 
-            <p className="register-pista">Para terminar, verifica tu correo con el código de 10 dígitos.</p>
+            <p className="register-pista">
+              Te enviaremos un código de 10 dígitos para verificar tu correo.{' '}
+              Consulta la <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">política de privacidad</a>{' '}
+              y las <a href="/condiciones.html" target="_blank" rel="noopener noreferrer">condiciones de uso</a>.
+            </p>
             {error && <div className="login-error-msg" role="alert">{error}</div>}
             <button type="submit" className="btn-ingresar-split btn-register-pro" disabled={loading || verificandoSesion}>
               {loading ? 'Solicitando código…' : 'Crear Cuenta'}

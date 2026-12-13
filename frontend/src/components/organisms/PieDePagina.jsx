@@ -53,6 +53,8 @@ const PieDePagina = () => {
             <li><Link to="/productos" onClick={handleScrollTop}> Productos</Link></li>
             <li><Link to="/nosotros" onClick={handleScrollTop}> Empresa</Link></li>
             <li><Link to="/contacto" onClick={handleScrollTop}> Contacto</Link></li>
+            <li><a href="/privacidad.html">Política de privacidad</a></li>
+            <li><a href="/condiciones.html">Condiciones de uso</a></li>
           </ul>
         </div>
 

@@ -360,6 +360,13 @@
   margin: 0;
 }
 
+.register-pista a {
+  color: var(--primary-blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
 .register-pista {
   text-align: center;
   font-size: .84rem;

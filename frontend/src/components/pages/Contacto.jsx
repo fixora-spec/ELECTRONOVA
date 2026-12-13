@@ -128,6 +128,10 @@ function Formulario({ cliente, abrir }) {
           </div>
           <FotoAdjunta etiqueta="Imagen (opcional)" valor={imagen} onChange={setImagen}
             limite={5} disabled={enviando} onBusyChange={setLeyendo} />
+          <p className="contacto-descripcion">
+            Usamos tus datos para atender tu consulta.{' '}
+            <a className="co-enlace" href="/privacidad.html" target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+          </p>
           {error && <p className="co-error" role="alert">{error}</p>}
           <button className="contacto-boton contacto-boton-azul" type="submit" disabled={leyendo || enviando}>
             {cliente ? <Send /> : <MailCheck />}
