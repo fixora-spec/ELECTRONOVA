@@ -4,7 +4,7 @@ import { ArrowUpRight, Clock, Inbox, Mail, MailCheck, MapPin, PencilLine, Phone,
 import { telefonoVisible, useWhatsApp } from "../../context/WhatsAppContext";
 import { useAuth } from "../../hooks/useAuth";
 import { AVISOS_MENSAJES, mensajesService } from "../../services/mensajes.service";
-import { correoTienda } from "../../config/contacto";
+import { correoTienda, ubicacionTienda } from "../../config/contacto";
 import { crearReto } from "../../services/codigoCorreo";
 import CodigoCorreo from "../organisms/CodigoCorreo";
 import FotoAdjunta from "../molecules/FotoAdjunta";
@@ -13,9 +13,7 @@ import "./Contacto.css";
 
 const DATOS_CONTACTO = {
   correo: correoTienda,
-  direccion: "Av. Principal 123, Celendín - Perú",
   horario: { dias: "Lunes a sábado", horas: "8:00 a. m. a 6:00 p. m." },
-  referenciaMapa: "Celendín, Perú",
 };
 
 function Formulario({ cliente, abrir }) {
@@ -155,10 +153,17 @@ function MediosContacto() {
   return (
     <section className="contacto-datos" aria-label="Datos de la tienda">
       {consultas && (
-        <a className="contacto-dato" href={'tel:+' + consultas}>
+        <div className="contacto-dato">
           <span className="contacto-dato-icono"><Phone /></span>
-          <span><span className="contacto-dato-titulo">Llámanos</span><strong>{telefonoVisible(consultas)}</strong></span>
-        </a>
+          <span>
+            <a href={'tel:+' + consultas}>
+              <span className="contacto-dato-titulo">Llámanos</span>
+              <strong>{telefonoVisible(consultas)}</strong>
+            </a>
+            <a className="contacto-whatsapp" href={'https://wa.me/' + consultas} target="_blank"
+              rel="noopener noreferrer">Escribir por WhatsApp <ArrowUpRight size={15} /></a>
+          </span>
+        </div>
       )}
       <a className="contacto-dato" href={'mailto:' + DATOS_CONTACTO.correo}>
         <span className="contacto-dato-icono"><Mail /></span>
@@ -174,20 +179,18 @@ function MediosContacto() {
 }
 
 function Mapa() {
-  const enlace = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(DATOS_CONTACTO.direccion);
-  const mapa = "https://maps.google.com/maps?q=" + encodeURIComponent(DATOS_CONTACTO.referenciaMapa) + "&z=14&output=embed";
   return (
     <section className="contacto-ubicacion" aria-labelledby="contacto-ubicacion-titulo">
       <div className="contacto-ubicacion-cabecera">
         <span className="contacto-subtitulo">VEN A VISITARNOS</span>
-        <h2 id="contacto-ubicacion-titulo">Encuéntranos en Celendín</h2>
-        <p><MapPin />{DATOS_CONTACTO.direccion}</p>
+        <h2 id="contacto-ubicacion-titulo">Tienda ELECTRONOVA</h2>
+        <p><MapPin />{ubicacionTienda.direccion}</p>
       </div>
-      <iframe className="contacto-mapa" title="Mapa de referencia de Celendín, Perú"
-        src={mapa} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />
+      <iframe className="contacto-mapa" title="Ubicación de ELECTRONOVA en Google Maps"
+        src={ubicacionTienda.mapa} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />
       <div className="contacto-mapa-pie">
-        <span>Mapa de referencia de la ciudad</span>
-        <a href={enlace} target="_blank" rel="noopener noreferrer">Ver dirección <ArrowUpRight /></a>
+        <a href={ubicacionTienda.enlace} target="_blank" rel="noopener noreferrer">Ver en Google Maps <ArrowUpRight /></a>
+        <a href={ubicacionTienda.ruta} target="_blank" rel="noopener noreferrer">Cómo llegar <ArrowUpRight /></a>
       </div>
     </section>
   );

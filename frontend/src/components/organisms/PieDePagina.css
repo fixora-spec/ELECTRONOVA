@@ -17,6 +17,13 @@
 .pie-columna { min-width: 0; overflow-wrap: anywhere; }
 .pie-contacto svg { flex-shrink: 0; }
 .pie-contacto a { min-width: 0; overflow-wrap: anywhere; }
+.pie-contacto a.pie-whatsapp {
+  display: block;
+  padding-top: .4rem;
+  color: #88efb9;
+  font-size: .85rem;
+  font-weight: 600;
+}
 .pie-contacto a:hover, .pie-contacto a:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
 .pie-logo-link {
   text-decoration: none;

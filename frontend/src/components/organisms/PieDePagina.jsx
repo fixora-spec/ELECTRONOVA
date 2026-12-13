@@ -2,7 +2,7 @@
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { telefonoVisible, useWhatsApp } from '../../context/WhatsAppContext';
-import { correoTienda } from '../../config/contacto';
+import { correoTienda, ubicacionTienda } from '../../config/contacto';
 import logoImg from '../../assets/logo.png';
 import './PieDePagina.css';
 
@@ -38,7 +38,8 @@ const PieDePagina = () => {
             <span className="red-icono">ig</span>
             {consultas && (
               <a className="red-icono" href={`https://wa.me/${consultas}`} target="_blank"
-                rel="noopener noreferrer" aria-label="WhatsApp de ELECTRONOVA">wa</a>
+                rel="noopener noreferrer" aria-label={'WhatsApp de ELECTRONOVA ' + telefonoVisible(consultas)}
+                title={'WhatsApp ' + telefonoVisible(consultas)}>wa</a>
             )}
             <span className="red-icono">yt</span>
           </div>
@@ -61,12 +62,16 @@ const PieDePagina = () => {
           <ul className="pie-contacto">
             <li>
               <MapPin size={18} />
-              <span>Av. Principal 123, Celendín - Perú</span>
+              <a href={ubicacionTienda.enlace} target="_blank" rel="noopener noreferrer">{ubicacionTienda.direccion}</a>
             </li>
             {consultas && (
               <li>
                 <Phone size={18} />
-                <a href={`tel:+${consultas}`}>{telefonoVisible(consultas)}</a>
+                <div>
+                  <a href={`tel:+${consultas}`} aria-label={'Llamar al ' + telefonoVisible(consultas)}>{telefonoVisible(consultas)}</a>
+                  <a className="pie-whatsapp" href={`https://wa.me/${consultas}`} target="_blank"
+                    rel="noopener noreferrer">Escribir por WhatsApp</a>
+                </div>
               </li>
             )}
             <li>
@@ -85,7 +90,7 @@ const PieDePagina = () => {
           <div className="pie-mapa-placeholder">
             <MapPin size={32} className="pie-mapa-icono" />
             <p>Visítanos en nuestra tienda</p>
-            <Link to="/contacto" onClick={handleScrollTop} className="pie-mapa-enlace">Cómo llegar →</Link>
+            <a href={ubicacionTienda.ruta} target="_blank" rel="noopener noreferrer" className="pie-mapa-enlace">Cómo llegar →</a>
           </div>
         </div>
       </div>

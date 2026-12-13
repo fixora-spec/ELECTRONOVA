@@ -4,7 +4,7 @@ import {
   ArrowLeft, BadgeCheck, CircleX, Clock3, Copy, Download, ExternalLink, MessageCircle,
   Package, QrCode, ReceiptText, RefreshCw, ShieldCheck, Store, Truck, UserRound, X,
 } from 'lucide-react';
-import { useWhatsApp } from '../../context/WhatsAppContext';
+import { telefonoVisible, useWhatsApp } from '../../context/WhatsAppContext';
 import { useDisponibilidadPedido } from '../../hooks/useDisponibilidadPedido';
 import { useLeerPedido } from '../../hooks/useAvisosPedidos';
 import { pedidosService } from '../../services/pedidos.service';
@@ -410,7 +410,8 @@ function Seguimiento({ codigo }) {
                     <div className="ec-herramientas">
                       <button className="pedido-boton" type="button" onClick={() => setVisor(true)}><ReceiptText size={18} /> Ver boleta</button>
                       {!prueba && telefono && <a className="ec-secundario" href={'https://wa.me/' + telefono + '?text=' + encodeURIComponent(mensaje)}
-                        target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Coordinar por WhatsApp</a>}
+                        target="_blank" rel="noopener noreferrer"><MessageCircle size={18} />
+                        <span>Coordinar por WhatsApp<br />{telefonoVisible(telefono)}</span></a>}
                     </div>
                   </div>
                 ) : archivado ? (

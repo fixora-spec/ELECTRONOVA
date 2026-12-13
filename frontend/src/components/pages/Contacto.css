@@ -61,6 +61,8 @@
 .contacto-dato-titulo { font-size: 11px; color: var(--contacto-secundario); font-weight: 650; margin-bottom: 3px; }
 .contacto-dato strong { font-size: 15px; line-height: 1.5; font-weight: 750; overflow-wrap: anywhere; }
 .contacto-dato-detalle { font-size: 11px; color: var(--contacto-secundario); margin-top: 3px; }
+.contacto-dato a.contacto-whatsapp { display: inline-flex; align-items: center; gap: 3px; padding-top: 6px; color: #08683f; font-size: 12px; font-weight: 700; }
+.contacto-dato a:hover { text-decoration: underline; }
 .contacto-principal { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 26px; align-items: start; }
 .contacto-formulario-panel { min-width: 0; background: #fff; border: 1px solid var(--contacto-borde); border-radius: 18px; padding: 34px; }
 .contacto-subtitulo { display: block; font-size: 10px; letter-spacing: .12em; font-weight: 800; color: var(--contacto-azul); margin-bottom: 9px; }
@@ -93,7 +95,6 @@
 .contacto-ubicacion-cabecera > p svg { width: 16px; height: 16px; margin-top: 2px; }
 .contacto-mapa { display: block; width: 100%; height: 250px; border: 0; background: #e9eef4; }
 .contacto-mapa-pie { padding: 15px 22px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.contacto-mapa-pie > span { font-size: 10px; color: var(--contacto-secundario); }
 .contacto-mapa-pie > a { display: inline-flex; align-items: center; min-height: 38px; gap: 5px; font-size: 12px; font-weight: 700; color: var(--contacto-azul); }
 .contacto-mapa-pie > a svg { width: 16px; height: 16px; }
 .contacto-mapa-pie > a:hover { text-decoration: underline; text-underline-offset: 4px; }
