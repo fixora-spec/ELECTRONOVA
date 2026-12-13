@@ -10,8 +10,9 @@ import {
   getProfile,
   forgotPassword,
   resetPassword,
+  cambiarClaveAdmin,
 } from "../controllers/auth.controller.js";
-import { authMiddleware } from "../middlewares/auth.middleware.js";
+import { authMiddleware, adminMiddleware } from "../middlewares/auth.middleware.js";
 import { authLimiter } from "../middlewares/rateLimiter.middleware.js";
 
 // Rutas de autenticación
@@ -46,5 +47,13 @@ authRoutes.post("/forgot-password", solicitudesCorreo, forgotPassword);
 authRoutes.post("/forgot-password/verificar", validacionesCorreo, verificarRecuperacion);
 authRoutes.post("/reset-password", validacionesCorreo, resetPassword);
 authRoutes.get("/me", authMiddleware, getProfile);
+authRoutes.post("/admin/contrasena", authMiddleware, adminMiddleware, rateLimit({
+  windowMs: 15 * 60000,
+  limit: process.env.NODE_ENV === "production" ? 6 : 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: req => req.admin.id,
+  message: { message: "Demasiados intentos. Vuelve a intentarlo en 15 minutos." },
+}), cambiarClaveAdmin);
 
 export { authRoutes };

@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useAvisosPedidos } from '../../hooks/useAvisosPedidos';
 import { InsigniaPedidos, ResumenAvisos } from '../atoms/InsigniaPedidos';
 import { useAvisosMensajes } from '../../hooks/useAvisosMensajes';
-import { LayoutDashboard, Inbox, ClipboardList, FolderTree, PackageSearch, LogOut, Menu, X, Store } from 'lucide-react';
+import { LayoutDashboard, Inbox, ClipboardList, FolderTree, PackageSearch, KeyRound, LogOut, Menu, X, Store } from 'lucide-react';
 import logoImg from '../../assets/logo.png';
 import './AdminLayout.css';
 
@@ -131,6 +131,17 @@ export default function AdminLayout() {
           >
             <PackageSearch size={20} />
             {sidebarOpen && <span>Productos</span>}
+          </NavLink>
+
+          <NavLink
+            to="/admin/contrasena"
+            aria-label="Cambiar contraseña"
+            title="Cambiar contraseña"
+            onClick={elegirPagina}
+            className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
+          >
+            <KeyRound size={20} aria-hidden="true" />
+            {sidebarOpen && <span>Cambiar contraseña</span>}
           </NavLink>
         </nav>
       </aside>
