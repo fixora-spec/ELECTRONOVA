@@ -12,3 +12,5 @@ backend/privado/
 /frontend/public/catalogo/
 /Oportunidades_ELECTRONOVA.png
 *.zip
+client_secret*.json
+electronova-railway.env

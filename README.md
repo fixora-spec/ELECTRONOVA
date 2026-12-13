@@ -231,3 +231,17 @@ Remove-Item Env:TEST_MONGODB_URI
 
 - [Yape personal y QR](https://www.yape.com.pe/preguntas-frecuentes/enviar-y-recibir-yapeos/30--donde-encuentro-mi-qr)
 - [Límites por yapeo](https://www.yape.com.pe/preguntas-frecuentes/in-app/por-que-no-puedo-enviar-mas-de-s-500-por-yapeo)
+
+## Publicación de la tienda en Railway
+
+Un servicio construye React y sirve la web y la API desde el mismo dominio HTTPS mediante el Dockerfile de la raíz. No uses una carpeta raíz separada en Railway. Mantén el repositorio sin archivos de credenciales, datos de ejemplo ni fotos del catálogo.
+
+1. En Atlas crea un clúster gratuito sin datos de ejemplo y un usuario de base de datos `electronova_app` con el rol `readWrite` limitado a `electronova`. Guarda la contraseña en privado.
+2. En el servicio de Railway configura `NODE_ENV=production`, `PORT=3000` y un `JWT_SECRET` aleatorio exclusivo de al menos 32 caracteres. Genera un dominio público destinado al puerto 3000. Si utilizas otro dominio, define `FRONTEND_URL` con su origen HTTPS.
+3. Guarda `ATLAS_HOST` con el nombre del servidor que termina en `.mongodb.net` y `ATLAS_PASSWORD` con la contraseña original del usuario de base de datos. Si le pusiste otro nombre, define `ATLAS_USER`. Como alternativa, `MONGODB_URI` acepta la cadena completa y tiene prioridad sobre esas variables.
+4. Introduce `ADMIN_EMAIL` y una contraseña privada de 12 a 30 caracteres en `ADMIN_PASS`. Solo se crea el primer administrador. Guarda su clave en tu gestor y retira `ADMIN_PASS` de Railway después del primer acceso. Reiniciar el servidor no modifica cuentas ni el catálogo.
+5. Si necesitas conocer la dirección IP del servicio, activa temporalmente `DIAGNOSTICO_IP=1`. En el arranque se consulta la IP pública en api.ipify.org y se muestra en los registros privados del servicio. Autoriza esa IPv4 individual en Atlas, en **Acceso a la red**. Las IP de salida del plan gratuito pueden cambiar. Retira las direcciones que queden obsoletas y desactiva el diagnóstico después de comprobar la conexión.
+6. Sigue la [guía de Gmail por HTTPS](docs/correo.md) para autorizar al remitente. Las variables privadas se guardan solo en el servidor. La contraseña de aplicación SMTP se sigue admitiendo en la instalación local.
+7. Abre `/readyz` y comprueba que devuelve un código HTTP 200 y `{"ok":true}`. La sonda `/healthz` solo indica que el proceso responde. Durante la conexión o ante un error de configuración, la tienda muestra mantenimiento y bloquea las operaciones. Comprueba el inicio de sesión y configura Yape antes de publicar artículos.
+
+Los límites y la disponibilidad dependen del [plan de Railway](https://docs.railway.com/pricing/free-plan). Si se agota el crédito del plan gratuito, la tienda puede quedar pausada. Consulta el [acceso de red de Atlas](https://www.mongodb.com/docs/atlas/security/ip-access-list/) y las [restricciones de salida de Railway](https://docs.railway.com/networking/outbound-networking) antes de cambiar de entorno.

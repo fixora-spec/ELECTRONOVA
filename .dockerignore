@@ -1,0 +1,16 @@
+**
+!frontend/
+!frontend/index.html
+!frontend/vite.config.js
+!frontend/package*.json
+!frontend/src/
+!frontend/src/**
+!backend/
+!backend/package*.json
+!backend/src/
+!backend/src/**
+backend/src/scripts/
+**/.env*
+**/*.pem
+**/client_secret*.json
+**/node_modules/
