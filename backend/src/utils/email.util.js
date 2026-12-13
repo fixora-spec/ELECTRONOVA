@@ -1,54 +1,79 @@
-import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
+import { plantillaCodigo } from "./plantillasCorreo.js";
 
-const logoCid = "logo-electronova@electronova";
+const errorPublico = () => Object.assign(
+  new Error("El servicio de correo no está disponible. Vuelve a intentarlo en unos minutos."),
+  { status: 503 }
+);
 
-// Configuración de transporte SMTP
-const getTransporter = () =>
-  nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
+export function diagnosticoCorreo(error) {
+  if (error?.code === "CONFIG_CORREO") return "Revisa EMAIL_USER y EMAIL_PASS en backend/.env. Usa los 16 caracteres de la contraseña de aplicación de Google.";
+  if (error?.code === "EAUTH" || [534, 535].includes(error?.responseCode)) {
+    return "Gmail rechazó el acceso. Comprueba la cuenta, su verificación en dos pasos y la contraseña de aplicación.";
+  }
+  if (["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "ESOCKET", "EDNS", "ENOTFOUND", "EAI_AGAIN"].includes(error?.code)) {
+    return "No se pudo conectar a Gmail. Comprueba la conexión a Internet y la salida SMTP segura por el puerto 465.";
+  }
+  return "Gmail no aceptó la operación. Revisa el estado del servicio, la dirección y los límites de envío.";
+}
+
+function configuracion() {
+  const user = process.env.EMAIL_USER?.trim();
+  // Google muestra la contraseña de aplicación en cuatro grupos de caracteres.
+  const pass = process.env.EMAIL_PASS?.replace(/\s+/g, "");
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(user || "") || !/^[!-~]{16}$/.test(pass || "")) {
+    throw Object.assign(new Error("Configuración incompleta."), { code: "CONFIG_CORREO" });
+  }
+  return { user, pass };
+}
+
+function transporte(auth) {
+  return nodemailer.createTransport({
+    host: "smtp.gmail.com", port: 465, secure: true, auth,
+    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 18000,
+    disableFileAccess: true, disableUrlAccess: true, logger: false, debug: false,
   });
+}
 
-// Envío de correo de recuperación
-const enviarCorreoRecuperacion = async ({ destinatario, nombre, resetLink }) => {
-  const emailUser = process.env.EMAIL_USER;
-  const transporter = getTransporter();
+// Comprueba el acceso sin enviar ningún mensaje.
+export async function verificarRemitente() {
+  const auth = configuracion();
+  await transporte(auth).verify();
+  return auth.user;
+}
 
-  const mailOptions = {
-    from: `"ELECTRONOVA" <${emailUser}>`,
-    to: destinatario,
-    subject: "Recuperación de Contraseña - ELECTRONOVA",
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-        <div style="text-align: center; margin-bottom: 25px;">
-          <h1 style="color: #0f172a; margin: 0; font-size: 24px;"><img src="cid:${logoCid}" alt="" width="30" height="39" style="vertical-align: middle; background-color: #ffffff;"> ELECTRONOVA</h1>
-          <p style="color: #64748b; margin-top: 5px; font-size: 14px;">Soluciones Eléctricas</p>
-        </div>
-        <h2 style="color: #0f172a; font-size: 18px; margin-bottom: 12px;">Recuperación de Contraseña</h2>
-        <p style="color: #334155; font-size: 15px; line-height: 1.5;">Hola <strong>${nombre || "Estimado cliente"}</strong>,</p>
-        <p style="color: #334155; font-size: 15px; line-height: 1.5;">Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en ELECTRONOVA.</p>
-        <p style="text-align: center; margin: 30px 0;">
-          <a href="${resetLink}" style="background-color: #0d284a; color: #ffffff; padding: 13px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block;">Restablecer mi Contraseña</a>
-        </p>
-        <p style="color: #64748b; font-size: 13px;">⚠️ Por seguridad, este enlace es de un solo uso y expirará en <strong>15 minutos</strong>.</p>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0;" />
-        <p style="color: #94a3b8; font-size: 12px;">Si tú no solicitaste este cambio, puedes ignorar este mensaje tranquilamente. Tu cuenta sigue estando protegida.</p>
-      </div>
-    `,
-    attachments: [{
-      filename: "logo-electronova.png",
-      path: fileURLToPath(new URL("../assets/logo-boleta.png", import.meta.url)),
-      cid: logoCid,
-      contentType: "image/png",
-      contentDisposition: "inline",
-    }],
-  };
+// Antes de reservar un código, comprobamos al remitente para todos
+// por igual. Las solicitudes concurrentes comparten una sola comprobación SMTP.
+let comprobacion;
+let repetirEn = 0;
+export async function comprobarServicioCorreo() {
+  if (!comprobacion || Date.now() >= repetirEn) {
+    repetirEn = Infinity;
+    comprobacion = verificarRemitente().then(() => {
+      repetirEn = Date.now() + 120000;
+    }, error => {
+      repetirEn = Date.now() + 15000;
+      console.error("[Correo]", diagnosticoCorreo(error));
+      throw errorPublico();
+    });
+  }
+  await comprobacion;
+}
 
-  return await transporter.sendMail(mailOptions);
-};
-
-export { enviarCorreoRecuperacion };
+export async function enviarCodigo({ correo, tipo, nombre, pin }) {
+  try {
+    const auth = configuracion();
+    const resultado = await transporte(auth).sendMail({
+      ...plantillaCodigo({ tipo, nombre, pin }),
+      from: { name: "Electronova", address: auth.user },
+      to: { address: correo },
+    });
+    if (!resultado?.accepted?.length) throw new Error("Rechazado");
+  } catch (error) {
+    // No imprimir errores SMTP sin filtrar, correos, credenciales ni códigos.
+    if (error?.code !== "EENVELOPE") repetirEn = 0;
+    console.error("[Correo]", diagnosticoCorreo(error));
+    throw errorPublico();
+  }
+}

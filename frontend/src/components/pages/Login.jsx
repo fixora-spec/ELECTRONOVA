@@ -1,9 +1,10 @@
 // Inicio de sesión
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { continuarCompra, descartarIntento, destinoAdmin } from '../../context/retornoCompra';
 import { esRolAdmin } from '../../context/AuthContext';
-import { Lock, Mail, Settings, Folder, Users, Eye, EyeOff,} from 'lucide-react';
+import { Lock, Mail, ShoppingCart, Folder, Package, Eye, EyeOff} from 'lucide-react';
 import logoImg from '../../assets/logo.png';
 import './Login.css';
 
@@ -15,7 +16,8 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { state } = useLocation();
+  const { login, verificandoSesion } = useAuth();
 
   // Autenticación y redirección
   const handleSubmit = async (e) => {
@@ -33,9 +35,10 @@ function Login() {
       }
 
       if (esRolAdmin(data.user?.rol) || data.admin) {
-        navigate('/admin/dashboard');
+        descartarIntento();
+        navigate(destinoAdmin(state?.panel), { replace: true });
       } else {
-        navigate('/productos');
+        continuarCompra(navigate, state, data.user);
       }
     } catch (err) {
       const issueMsg = err.response?.data?.issues?.[0]?.message;
@@ -51,32 +54,32 @@ function Login() {
       <div className="login-panel-izquierdo">
         <div className="panel-izq-contenido">
           <h1>Bienvenido a <br /><span className="text-yellow">ELECTRONOVA</span></h1>
-          <p className="subtitulo-panel">Catálogo de productos y equipamiento eléctrico industrial y domiciliario.</p>
+          <p className="subtitulo-panel">Entra a tu cuenta para hacer pedidos y consultar tus compras.</p>
 
           <div className="divisor-amarillo"></div>
 
           <div className="caracteristicas-lista">
             <div className="caracteristica-item">
-              <div className="icono-circulo"><Settings size={20} /></div>
+              <div className="icono-circulo"><ShoppingCart size={20} /></div>
               <div>
-                <h4>Gestión integral</h4>
-                <p>Acceso seguro para administración de catálogo y stock.</p>
+                <h4>Tu carrito</h4>
+                <p>Revisa los productos y ajusta las cantidades antes de pedir.</p>
               </div>
             </div>
 
             <div className="caracteristica-item">
               <div className="icono-circulo"><Folder size={20} /></div>
               <div>
-                <h4>Categorías organizadas</h4>
-                <p>Equipos, cables, luminarias y componentes industriales.</p>
+                <h4>Materiales eléctricos</h4>
+                <p>Encuentra focos LED, tomacorrientes, cables y soquetes.</p>
               </div>
             </div>
 
             <div className="caracteristica-item">
-              <div className="icono-circulo"><Users size={20} /></div>
+              <div className="icono-circulo"><Package size={20} /></div>
               <div>
-                <h4>Control de accesos</h4>
-                <p>Separación de roles para clientes y administradores.</p>
+                <h4>Mis pedidos</h4>
+                <p>Consulta el estado de tu pedido y descarga tu boleta después de la confirmación del pago.</p>
               </div>
             </div>
           </div>
@@ -97,6 +100,7 @@ function Login() {
             <span className="logo-slogan-form">Catálogo de Productos Eléctricos</span>
 
             <h2>Iniciar sesión</h2>
+            {state?.intento && <p className="register-header-desc">Al ingresar como cliente, añadiremos el producto a tu carrito.</p>}
           </div>
 
           {error && <div className="login-error-msg">{error}</div>}
@@ -107,6 +111,7 @@ function Login() {
                 <Mail size={18} className="input-icon-left" />
                 <input
                   type="email"
+                  aria-label="Correo electrónico"
                   placeholder="Correo electrónico"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
@@ -120,6 +125,7 @@ function Login() {
                 <Lock size={18} className="input-icon-left" />
                 <input
                   type={mostrarPass ? 'text' : 'password'}
+                  aria-label="Contraseña"
                   placeholder="Contraseña"
                   value={contraseña}
                   onChange={(e) => setContraseña(e.target.value)}
@@ -128,6 +134,7 @@ function Login() {
                 <button
                   type="button"
                   className="btn-ver-pass"
+                  aria-label={mostrarPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   onClick={() => setMostrarPass(!mostrarPass)}
                 >
                   {mostrarPass ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -146,18 +153,18 @@ function Login() {
                 Recordarme
               </label>
 
-              <Link to="/forgot-password" className="link-olvido">
+              <Link to="/forgot-password" state={state} className="link-olvido">
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
 
-            <button type="submit" className="btn-ingresar-split" disabled={loading}>
+            <button type="submit" className="btn-ingresar-split" disabled={loading || verificandoSesion}>
               {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '16px', fontSize: '0.9rem', color: '#666' }}>
               ¿No tienes cuenta?{' '}
-              <Link to="/registro" style={{ color: 'var(--primary-blue, #0d284a)', fontWeight: '600', textDecoration: 'none' }}>
+              <Link to="/registro" state={state} style={{ color: 'var(--primary-blue, #0d284a)', fontWeight: '600', textDecoration: 'none' }}>
                 Regístrate
               </Link>
             </div>
@@ -165,6 +172,7 @@ function Login() {
             <div style={{ borderTop: '1px solid #e5e7eb', marginTop: '16px', paddingTop: '16px', textAlign: 'center' }}>
               <Link
                 to="/productos"
+                onClick={descartarIntento}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

@@ -4,17 +4,19 @@ import helmet from "helmet";
 import mongoSanitize from "express-mongo-sanitize";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 
 import { apiLimiter } from "./middlewares/rateLimiter.middleware.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
 import { pedidosRoutes } from "./routes/pedidos.routes.js";
+import { mensajesRoutes } from "./routes/mensajes.routes.js";
 import { categoriasRoutes } from "./routes/categorias.routes.js";
 import { empresaRoutes } from "./routes/empresa.routes.js";
 import { usuariosRoutes } from "./routes/usuarios.routes.js";
 
 // Configuración inicial
-dotenv.config();
+dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)), quiet: true });
 const app = express();
 app.disable("x-powered-by");
 
@@ -29,26 +31,22 @@ app.use(
 const allowedOrigins = [
   process.env.ALLOWED_ORIGIN,
   process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://192.168.1.5:5173",
-].filter(Boolean);
+  ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost:5173", "http://127.0.0.1:5173"]),
+].filter(Boolean).map(url => url.replace(/\/+$/, ""));
 
-const isLocalNetworkOrigin = (origin) =>
-  /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/.test(
-    origin
-  );
+const esDevLocal = (origin) => process.env.NODE_ENV !== "production" &&
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || isLocalNetworkOrigin(origin)) {
+      if (!origin || allowedOrigins.includes(origin) || esDevLocal(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Bloqueado por política CORS"));
+      return callback(Object.assign(new Error("Origen no admitido."), { status: 403 }));
     },
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Electronova"],
     credentials: true,
   })
 );
@@ -83,6 +81,7 @@ app.use(["/refresh", "/api/refresh"], (req, res, next) => {
 });
 app.use(["/productos", "/api/productos"], productosRoutes);
 app.use(["/pedidos", "/api/pedidos"], pedidosRoutes);
+app.use(["/mensajes", "/api/mensajes"], mensajesRoutes);
 app.use(["/categorias", "/api/categorias"], categoriasRoutes);
 app.use(["/empresa", "/api/empresa"], empresaRoutes);
 app.use(["/usuarios", "/api/usuarios"], usuariosRoutes);
@@ -96,16 +95,16 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error("[Error]:", err.message || err);
+  console.error("[API]", err.name, err.status || 500);
   if (err.status) {
-    return res.status(err.status).json({ message: err.message });
+    return res.status(err.status).json({ message: err.type === "entity.parse.failed" ? "JSON inválido." : err.message });
   }
   if (err.name === "MulterError") {
     return res.status(400).json({ message: err.message });
   }
   return res.status(500).json({
     message: "Error desconocido",
-    error: err.message || "Error desconocido",
+
   });
 });
 

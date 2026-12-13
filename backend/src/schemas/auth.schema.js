@@ -14,13 +14,15 @@ const campoEmail = (etiqueta = "El email") =>
     .email("El email debe tener un formato valido")
     .optional();
 
-const campoPasswordRegistro = z
+export const passwordNueva = z
   .string("La contraseña debe ser una cadena de texto")
-  .min(5, "La contrase;a debe tener minimo 5 caracteres")
-  .max(30, "La contrase;a debe tener maximo 30 carateres")
+  .min(6, "La contraseña debe tener mínimo 6 caracteres")
+  .max(30, "La contraseña debe tener máximo 30 caracteres")
   .regex(/^[a-zA-Z0-9]+$/, "La contraseña debe ser alfanumérica")
-  .regex(/[0-9]/, "La contraseña debe contener al menos un número")
-  .optional();
+  .regex(/[a-zA-Z]/, "La contraseña debe contener al menos una letra")
+  .regex(/[0-9]/, "La contraseña debe contener al menos un número");
+
+const campoPasswordRegistro = passwordNueva.optional();
 
 const campoPasswordLogin = z
   .string("La contraseña debe ser una cadena de texto")
@@ -42,26 +44,9 @@ const registerUserSchema = z
       .optional(),
     gender: z.enum(["M", "F", "O"], "El genero solo puede ser M, F u O").optional(),
     birthdate: z.coerce.date("La fecha de nacimiento debe ser una fecha valida").optional(),
-    rol: z
-      .enum(
-        [
-          "CLIENTE",
-          "ADMINISTRATOR",
-          "VENDEDOR",
-          "ADMINISTRADOR",
-          "ADMIN",
-          "USUARIO",
-          "LANDLORD",
-          "TENANT",
-          "admin",
-          "usuario",
-          "cliente",
-          "vendedor",
-        ],
-        "El rol puede ser CLIENTE, ADMINISTRATOR o VENDEDOR"
-      )
-      .optional()
-      .default("CLIENTE"),
+    rol: z.enum(["CLIENTE", "cliente", "USUARIO", "usuario"], {
+      error: "El registro público solo permite cuentas de cliente.",
+    }).default("CLIENTE"),
     email: campoEmail("El email"),
     correo: campoEmail("El correo"),
     password: campoPasswordRegistro,
@@ -91,7 +76,7 @@ const registerUserSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["password"],
-        message: "La contraseña es obligatoria (mínimo 5 caracteres alfanuméricos con al menos un número)",
+        message: "La contraseña es obligatoria (de 6 a 30 caracteres alfanuméricos con letras y números)",
       });
     }
 

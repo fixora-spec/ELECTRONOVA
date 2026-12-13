@@ -1,5 +1,8 @@
+import rateLimit from "express-rate-limit";
 import { Router } from "express";
 import {
+  solicitarRegistro,
+  verificarRecuperacion,
   register,
   login,
   refresh,
@@ -13,15 +16,35 @@ import { authLimiter } from "../middlewares/rateLimiter.middleware.js";
 
 // Rutas de autenticación
 const authRoutes = Router();
+authRoutes.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
-authRoutes.post("/register", authLimiter, register);
+// Evita activar envíos desde formularios HTML de otros sitios.
+authRoutes.use(["/register", "/forgot-password", "/reset-password"], (req, res, next) => {
+  if (req.method === "POST" && !req.is("application/json")) {
+    return res.status(415).json({ message: "Formato de solicitud no admitido." });
+  }
+  next();
+});
+
+const solicitudesCorreo = rateLimit({
+  windowMs: 15 * 60000, limit: 12, standardHeaders: true, legacyHeaders: false,
+  message: { message: "Hay muchas solicitudes de correo. Espera unos minutos antes de pedir otro código." },
+});
+const validacionesCorreo = rateLimit({
+  windowMs: 15 * 60000, limit: 40, standardHeaders: true, legacyHeaders: false,
+  message: { message: "Demasiados intentos de verificación. Inténtalo en unos minutos." },
+});
+
+authRoutes.post("/register/codigo", solicitudesCorreo, solicitarRegistro);
+authRoutes.post("/register", validacionesCorreo, register);
 authRoutes.post("/login", authLimiter, login);
 authRoutes.post("/refresh", refresh);
-authRoutes.get("/refresh", refresh);
+
 authRoutes.post("/logout", logout);
 authRoutes.delete("/logout", logout);
-authRoutes.post("/forgot-password", authLimiter, forgotPassword);
-authRoutes.post("/reset-password", authLimiter, resetPassword);
+authRoutes.post("/forgot-password", solicitudesCorreo, forgotPassword);
+authRoutes.post("/forgot-password/verificar", validacionesCorreo, verificarRecuperacion);
+authRoutes.post("/reset-password", validacionesCorreo, resetPassword);
 authRoutes.get("/me", authMiddleware, getProfile);
 
 export { authRoutes };

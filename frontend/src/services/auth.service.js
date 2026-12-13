@@ -2,6 +2,11 @@ import api from './api';
 
 // Servicio de autenticación
 export const authService = {
+  solicitarRegistro: async (datos) => {
+    const response = await api.post('/auth/register/codigo', datos, { timeout: 35000 });
+    return response.data;
+  },
+
   register: async (userData) => {
     const response = await api.post('/auth/register', userData);
     return response.data;
@@ -13,7 +18,7 @@ export const authService = {
   },
 
   logout: async () => {
-    const response = await api.post('/auth/logout');
+    const response = await api.post('/auth/logout', {}, { timeout: 12000 });
     return response.data;
   },
 
@@ -23,12 +28,17 @@ export const authService = {
   },
 
   forgotPassword: async (correo) => {
-    const response = await api.post('/auth/forgot-password', { correo });
+    const response = await api.post('/auth/forgot-password', { correo }, { timeout: 35000 });
     return response.data;
   },
 
-  resetPassword: async (id, token, nuevaContrasena) => {
-    const response = await api.post('/auth/reset-password', { id, token, nuevaContrasena });
+  verificarRecuperacion: async ({ correo, solicitud, pin }) => {
+    const response = await api.post('/auth/forgot-password/verificar', { correo, solicitud, pin }, { timeout: 20000 });
+    return response.data;
+  },
+
+  resetPassword: async ({ correo, permiso, nuevaContrasena }) => {
+    const response = await api.post('/auth/reset-password', { correo, permiso, nuevaContrasena }, { timeout: 20000 });
     return response.data;
   },
 

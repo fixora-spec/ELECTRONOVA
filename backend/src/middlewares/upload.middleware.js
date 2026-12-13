@@ -19,7 +19,7 @@ const uploadMiddleware = multer({
   limits: {
     fileSize: 5 * 1024 * 1024,
     fieldSize: 25 * 1024 * 1024,
-    files: 5,
+    files: 3,
   },
 });
 

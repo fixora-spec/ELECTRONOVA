@@ -61,6 +61,7 @@ export function Paginacion({ pagination, onCambiarPagina }) {
           <span className="btn-texto">Anterior</span>
         </button>
 
+        <span className="paginacion-actual">{page} de {totalPages}</span>
         <div className="paginacion-numeros-grupo">
           {mostrarInicio && (
             <>
@@ -78,6 +79,8 @@ export function Paginacion({ pagination, onCambiarPagina }) {
           {paginas.map((num) => (
             <button
               key={num}
+              aria-current={page === num ? 'page' : undefined}
+              aria-label={`Página ${num}`}
               type="button"
               className={`paginacion-numero ${page === num ? 'activo' : ''}`}
               onClick={() => onCambiarPagina(num)}

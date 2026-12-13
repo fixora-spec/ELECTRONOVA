@@ -1,0 +1,109 @@
+html:has(.acceso-cliente[open]) { overflow: hidden; }
+.acceso-cliente {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  background: #fff;
+  color: var(--primary-blue);
+  box-shadow: 0 24px 72px rgb(3 25 54 / 26%);
+  text-align: left;
+}
+.acceso-cliente::backdrop {
+  background: rgba(5, 27, 55, .59);
+  backdrop-filter: blur(4px);
+}
+.acceso-cliente-interior {
+  position: relative;
+  padding: clamp(22px, 6vw, 34px);
+  border-top: 6px solid var(--accent-yellow);
+}
+.acceso-cliente button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  padding: 0 8px;
+}
+.acceso-cliente button:focus-visible {
+  outline: 3px solid #257dd4;
+  outline-offset: 3px;
+}
+.acceso-cliente .acceso-cliente-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  color: #56708a;
+}
+.acceso-cliente .acceso-cliente-cerrar:hover,
+.acceso-cliente .acceso-cliente-volver:hover { background: #edf3fa; }
+.acceso-cliente-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: .83rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.acceso-cliente-marca svg {
+  box-sizing: content-box;
+  border-radius: 14px;
+  padding: 12px;
+  color: var(--accent-yellow);
+  background: var(--primary-blue);
+}
+.acceso-cliente h2 {
+  margin: 23px 0 12px;
+  font-size: clamp(1.35rem, 6vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  color: var(--primary-blue);
+}
+.acceso-cliente p {
+  margin: 0 0 22px;
+  color: #465c75;
+  overflow-wrap: anywhere;
+  font-size: .98rem;
+  line-height: 1.55;
+}
+.acceso-cliente .acceso-cliente-accion {
+  width: 100%;
+  margin-top: 11px;
+  min-height: 48px;
+  background: var(--accent-yellow);
+}
+.acceso-cliente .acceso-cliente-accion:hover { background: var(--accent-yellow-hover); }
+.acceso-cliente .acceso-cliente-registro { background: var(--primary-blue); color: white; }
+.acceso-cliente .acceso-cliente-registro:hover { background: var(--secondary-blue); }
+.acceso-cliente .acceso-cliente-volver {
+  margin: 12px auto -8px;
+  color: #425875;
+  font-size: .88rem;
+}
+.acceso-cliente-fondo {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  color: var(--primary-blue);
+  background: radial-gradient(ellipse at right top, #e1ecf8, #f5f8fb);
+}
+.acceso-cliente-fallo {
+  margin: 16px auto;
+  width: min(1080px, 92%);
+  border-left: 4px solid #de9200;
+  background: #fff8e7;
+  padding: 14px 18px;
+  color: #724500;
+}

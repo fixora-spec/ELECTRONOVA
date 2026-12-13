@@ -1,4 +1,8 @@
 import axios from 'axios';
+import logo from '../assets/logo.png';
+
+const fotosLocales = new Set(import.meta.env.FOTOS_CATALOGO);
+export const fotoDisponible = url => !url?.startsWith('/catalogo/') || fotosLocales.has(url);
 
 // Resolución de URL del servidor
 const resolveBaseUrl = () => {
@@ -23,6 +27,8 @@ export const API_BASE_URL = resolveBaseUrl();
 // Utilidades de resolución de imágenes
 export const resolveImageUrl = (url, fallback = 'https://via.placeholder.com/300') => {
   if (!url) return fallback;
+  // Las imágenes incluidas con la tienda se publican en el mismo origen que Vite.
+  if (/^\/catalogo\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(url)) return fotoDisponible(url) ? url : logo;
   if (url.startsWith('http') || url.startsWith('blob:') || url.startsWith('data:image')) {
     return url;
   }
@@ -48,89 +54,37 @@ const api = axios.create({
   },
 });
 
-api.interceptors.request.use(
-  (config) => {
-    const token = sessionStorage.getItem('token');
-    if (token && token !== 'cookie-session' && token !== 'undefined' && token !== 'null') {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Control de refresco concurrente de tokens
-let refrescoEnCurso = null;
-
+// El navegador administra las cookies HttpOnly. No se leen ni guardan JWT en JS.
+let renovacion = null;
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    // Si el servidor responde 401 y la petición aún no ha sido reintentada
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/login') &&
-      !originalRequest.url?.includes('/auth/refresh') &&
-      !originalRequest.url?.includes('/refresh')
-    ) {
-      originalRequest._retry = true;
-
-      try {
-        if (!refrescoEnCurso) {
-          const storedRefreshToken = sessionStorage.getItem('refreshToken');
-          // El navegador envía automáticamente la cookie HttpOnly con withCredentials: true,
-          // y además pasamos storedRefreshToken en el body como respaldo
-          refrescoEnCurso = axios
-            .post(
-              `${API_BASE_URL}/auth/refresh`,
-              storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
-              { withCredentials: true }
-            )
-            .then((res) => {
-              const nuevoToken = res.data?.accessToken || res.data?.jwtToken;
-              if (nuevoToken) {
-                sessionStorage.setItem('token', nuevoToken);
-                if (res.data?.refreshToken) {
-                  sessionStorage.setItem('refreshToken', res.data.refreshToken);
-                }
-                if (res.data?.user) {
-                  sessionStorage.setItem('user', JSON.stringify(res.data.user));
-                }
-                return nuevoToken;
-              }
-              throw new Error('No se recibió nuevo token de acceso');
-            })
-            .finally(() => {
-              refrescoEnCurso = null;
-            });
-        }
-
-        const nuevoToken = await refrescoEnCurso;
-
-        // Actualizamos la cabecera Authorization con el nuevo Access Token
-        originalRequest.headers.Authorization = `Bearer ${nuevoToken}`;
-
-        // Reintentamos la petición original
-        return api(originalRequest);
-      } catch (refreshError) {
-        // Si el refresh token también expiró o fue revocado, limpiar sesión local
-        sessionStorage.removeItem('token');
-        sessionStorage.removeItem('refreshToken');
-        sessionStorage.removeItem('user');
-        sessionStorage.removeItem('admin');
-
-        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/')) {
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
+  response => response,
+  async error => {
+    if (error.response?.status === 403) {
+      // Las descargas solicitan Blob también cuando la respuesta es un error JSON.
+      let datos = error.response.data;
+      if (datos instanceof Blob && datos.type.includes('json') && datos.size < 32768) {
+        try { datos = JSON.parse(await datos.text()); } catch { /* Se conserva el error original. */ }
+      }
+      if (datos?.code === 'CUENTA_BLOQUEADA') {
+        window.dispatchEvent(new CustomEvent('electronova:cuenta-bloqueada', { detail: datos }));
       }
     }
-
-    return Promise.reject(error);
-  }
+    const original = error.config;
+    if (!original || original._retry || error.response?.status !== 401 ||
+        original.url === '/mensajes/soporte' ||
+        /^\/auth\/(login|register|refresh|logout)/.test(original.url || '')) throw error;
+    original._retry = true;
+    try {
+      renovacion ??= api.post('/auth/refresh', {}).finally(() => { renovacion = null; });
+      await renovacion;
+    } catch (fallo) {
+      if ([401, 403].includes(fallo.response?.status)) {
+        window.dispatchEvent(new Event('electronova:sesion-cerrada'));
+      }
+      throw fallo;
+    }
+    return api(original);
+  },
 );
 
 export default api;

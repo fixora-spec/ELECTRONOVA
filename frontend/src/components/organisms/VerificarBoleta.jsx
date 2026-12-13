@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { pedidosService } from '../../services/pedidos.service';
+import { useDisponibilidadPedido } from '../../hooks/useDisponibilidadPedido';
+import AvatarCliente from '../molecules/AvatarCliente';
+import { AVISOS_PEDIDOS, pedidosService } from '../../services/pedidos.service';
 import PrecioProducto from '../atoms/PrecioProducto';
 
 const codigoValido = /^[a-f\d]{32}$/i;
@@ -45,14 +47,37 @@ export default function VerificarBoleta() {
   const selectorArchivo = useRef(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    pedidosService.recientes(controller.signal).then((pedidos) => {
-      if (!controller.signal.aborted && Array.isArray(pedidos)) setRecientes(pedidos);
-    }).catch(() => {
-      // La consulta individual sigue disponible cuando la lista reciente no se puede cargar.
-    });
+    let reloj;
+    let consulta;
+    function detener() {
+      clearTimeout(reloj);
+      consulta?.abort();
+    }
+    async function cargar() {
+      if (document.hidden) return;
+      const controller = new AbortController();
+      consulta = controller;
+      try {
+        const pedidos = await pedidosService.recientes(controller.signal);
+        if (!controller.signal.aborted && Array.isArray(pedidos)) setRecientes(pedidos);
+      } catch {
+        // La consulta individual sigue disponible cuando la lista reciente no se puede cargar.
+      }
+      if (!controller.signal.aborted && !document.hidden) reloj = setTimeout(cargar, 30000);
+    }
+    function actualizar() {
+      detener();
+      if (!document.hidden) reloj = setTimeout(cargar, 100);
+    }
+    actualizar();
+    window.addEventListener('focus', actualizar);
+    document.addEventListener('visibilitychange', actualizar);
+    window.addEventListener(AVISOS_PEDIDOS, actualizar);
     return () => {
-      controller.abort();
+      detener();
+      window.removeEventListener('focus', actualizar);
+      document.removeEventListener('visibilitychange', actualizar);
+      window.removeEventListener(AVISOS_PEDIDOS, actualizar);
       solicitud.current?.abort();
       if (urlOriginal.current) URL.revokeObjectURL(urlOriginal.current);
     };
@@ -75,6 +100,22 @@ export default function VerificarBoleta() {
     if (!nuevoArchivo && selectorArchivo.current) selectorArchivo.current.value = '';
   }
 
+  function retirar() {
+    if (urlOriginal.current) URL.revokeObjectURL(urlOriginal.current);
+    urlOriginal.current = null;
+    setOriginal(null);
+    setResultado('');
+    setRecientes(lista => lista.filter(item => item.codigo !== codigo));
+    setError('No encontramos una boleta con ese código.');
+  }
+
+  useDisponibilidadPedido(original?.codigo, () => {
+    solicitud.current?.abort();
+    solicitud.current = null;
+    setCargando(false);
+    retirar();
+  });
+
   async function consultar(evento) {
     evento.preventDefault();
     if (solicitud.current || !codigoValido.test(codigo)) return;
@@ -85,7 +126,10 @@ export default function VerificarBoleta() {
     setResultado('');
     try {
       let ficha = original;
-      if (!ficha || ficha.codigo !== codigo) {
+      if (ficha?.codigo === codigo) {
+        await pedidosService.disponible(codigo, controller.signal);
+        if (controller.signal.aborted) return;
+      } else {
         // Al solicitar el PDF se archiva, si procede, el original protegido de un pedido anterior.
         const pdf = await pedidosService.pdf(codigo, controller.signal);
         if (controller.signal.aborted) return;
@@ -93,7 +137,7 @@ export default function VerificarBoleta() {
         if (controller.signal.aborted) return;
         if (pedido.codigo !== codigo || !Number.isFinite(pedido.total)) throw new Error();
         urlOriginal.current = URL.createObjectURL(pdf);
-        ficha = { codigo, total: pedido.total, huellaAnterior: pedido.huellaPdfAnterior, pdf, url: urlOriginal.current };
+        ficha = { codigo, cliente: pedido.cliente, total: pedido.total, huellaAnterior: pedido.huellaPdfAnterior, pdf, url: urlOriginal.current };
         setOriginal(ficha);
       }
       if (archivo) {
@@ -102,7 +146,8 @@ export default function VerificarBoleta() {
       }
     } catch (err) {
       if (!controller.signal.aborted) {
-        setError(err.response?.status === 404 ? 'No encontramos una boleta con ese código.' : 'No se pudo completar la consulta. Vuelve a intentarlo.');
+        if ([401, 403, 404].includes(err.response?.status)) retirar();
+        else setError('No se pudo completar la consulta. Vuelve a intentarlo.');
       }
     } finally {
       if (solicitud.current === controller) {
@@ -115,15 +160,21 @@ export default function VerificarBoleta() {
   return (
     <section className="admin-boleta" aria-labelledby="verificar-boleta">
       <h2 id="verificar-boleta">Verificar boleta</h2>
-      {recientes.length > 0 && <label>Pedidos recientes
-        <select value={recientes.some((item) => item.codigo === codigo) ? codigo : ''}
-          onChange={(e) => cambiarEntrada(e.target.value, null)}>
-          <option value="">Selecciona un pedido</option>
-          {recientes.map((item) => <option key={item.codigo} value={item.codigo}>
-            {fecha.format(new Date(item.fecha))} · {moneda.format(item.total)} · {item.codigo.slice(-8)}
-          </option>)}
-        </select>
-      </label>}
+      {recientes.length > 0 && <section aria-labelledby="boleta-recientes">
+        <h3 id="boleta-recientes">Pedidos recientes</h3>
+        <ul className="boleta-recientes">
+          {recientes.map(item => (
+            <li key={item.codigo}>
+              <AvatarCliente nombre={item.cliente?.nombre} foto={item.cliente?.foto} />
+              <button type="button" aria-pressed={item.codigo === codigo} onClick={() => cambiarEntrada(item.codigo, null)}>
+                <strong>{item.cliente?.nombre || 'Cliente'}</strong>
+                <span>#{item.codigo.slice(-8).toUpperCase()} · {moneda.format(item.total)}</span>
+                <time dateTime={item.fecha}>{fecha.format(new Date(item.fecha))}</time>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>}
       <form onSubmit={consultar}>
         <label>Código del pedido
           <input type="text" autoCapitalize="none" autoComplete="off" spellCheck={false} required
@@ -142,6 +193,10 @@ export default function VerificarBoleta() {
       </form>
       {error && <p role="alert">{error}</p>}
       {original && <div className="admin-boleta-original">
+        {original.cliente && <div className="boleta-titular">
+          <AvatarCliente foto={original.cliente.foto} nombre={original.cliente.nombre} />
+          <strong>{original.cliente.nombre}</strong>
+        </div>}
         <div><strong>Total registrado </strong><PrecioProducto precio={original.total} className="admin-boleta-total" /></div>
         <p>Código del pedido <code>{original.codigo}</code></p>
         <div className="admin-boleta-enlaces">

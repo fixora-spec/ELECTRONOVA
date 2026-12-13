@@ -1,7 +1,7 @@
 // Panel de resumen administrativo
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { FolderTree, PackageSearch, PlusCircle, LayoutDashboard } from 'lucide-react';
+import { ClipboardList, FolderTree, PackageSearch, PlusCircle, LayoutDashboard } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { productosService } from '../../services/productos.service';
 import { categoriasService } from '../../services/categorias.service';
@@ -81,6 +81,10 @@ function DashboardAdmin() {
       <div className="dashboard-quick-actions">
         <h2>Acciones Rápidas</h2>
         <div className="actions-grid">
+          <button className="btn-action btn-primary-action" onClick={() => navigate('/admin/pedidos')}>
+            <ClipboardList size={20} />
+            <span>Pedidos y cobros</span>
+          </button>
           <button onClick={() => navigate('/admin/productos')} className="btn-action btn-primary-action">
             <PlusCircle size={20} />
             <span>Gestionar Productos</span>

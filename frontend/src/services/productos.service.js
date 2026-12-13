@@ -18,8 +18,18 @@ export const productosService = {
   },
 
   getAll: async (params = {}) => {
-    const response = await api.get('/productos', { params: { limit: 100, ...params } });
-    return response.data?.data ? response.data.data : response.data;
+    const opciones = { limit: 100, ...params };
+    const { data } = await api.get('/productos', { params: opciones });
+    if (!Array.isArray(data?.data)) return data;
+    // El panel incluye todas las páginas del inventario.
+    const productos = [...data.data];
+    if (params.page == null && params.limit == null) {
+      for (let page = 2; page <= data.pagination?.totalPages; page++) {
+        const siguiente = await api.get('/productos', { params: { ...opciones, page } });
+        productos.push(...siguiente.data.data);
+      }
+    }
+    return productos;
   },
 
   getById: async (id) => {

@@ -105,7 +105,9 @@ export async function protegerBoletaPdf(bytes) {
 }
 
 export async function generarBoletaPdf(ficha) {
-  const fecha = new Date(ficha.fecha);
+  if (ficha.estado !== "pagado" || !ficha.pago?.fecha) throw new Error("Pago pendiente.");
+  const fecha = new Date(ficha.pago.fecha);
+  const prueba = ficha.cobro?.prueba === true;
   const pdf = await PDFDocument.create({ updateMetadata: false });
   pdf.setTitle("Boleta de pedido " + ficha.codigo);
   pdf.setAuthor("ELECTRONOVA");
@@ -130,7 +132,9 @@ export async function generarBoletaPdf(ficha) {
     pagina.drawImage(logo, { x: margen, y: alto - 86, width: 36, height: 47 });
     escribir(pagina, "ELECTRONOVA", margen + 46, 59, 19, negrita, azul);
     escribir(pagina, "Materiales eléctricos", margen + 47, 76, 9.5, normal, gris);
-    alineado("BOLETA DE PEDIDO", derecha, 63, 18, negrita, azul);
+    alineado("BOLETA DE PEDIDO", derecha, 58, 18, negrita, azul);
+    alineado(prueba ? "PRUEBA · SIN COBRO REAL · NO DESPACHAR" : "PAGO CONFIRMADO · NO ES COMPROBANTE FISCAL",
+      derecha, 78, 8.5, negrita, prueba ? rgb(.73, .15, .08) : gris);
     fondo(pagina, margen, 100, derecha - margen, 1, regla);
     fondo(pagina, margen, 99.5, 57, 2.5, amarillo);
     if (primera) {
@@ -138,9 +142,28 @@ export async function generarBoletaPdf(ficha) {
       escribir(pagina, "Datos del pedido", margen + 10, 141, 10, negrita, azul);
       escribir(pagina, "Código de pedido", margen + 10, 169, 9, normal, gris);
       escribir(pagina, ficha.codigo, margen + 10, 188, 10, negrita);
-      escribir(pagina, "Fecha y hora de Lima", 353, 169, 9, normal, gris);
+      escribir(pagina, "Pago confirmado · Hora de Lima", 353, 169, 9, normal, gris);
       escribir(pagina, fechaLima.format(fecha), 353, 188, 10, negrita);
-      fila = 219;
+      fila = 213;
+      const imprimirDato = (titulo, valor) => {
+        const lineas = dividirLineas(valor, derecha - margen - 108, t => medir(t, 9));
+        escribir(pagina, titulo, margen + 10, fila, 9, negrita, azul);
+        for (const linea of lineas) {
+          escribir(pagina, linea, margen + 103, fila, 9, normal, tinta);
+          fila += 13;
+        }
+        fila += 4;
+      };
+      imprimirDato("Cliente", ficha.cliente.nombre);
+      imprimirDato("Operación", "Yape  /  " + ficha.pago.referencia);
+      const { nombreContacto, telefono, contactos = [], tipo, direccion, distrito, provincia } = ficha.entrega;
+      imprimirDato("Contacto", [nombreContacto, telefono].filter(Boolean).join(" · "));
+      contactos.forEach((c, i) => imprimirDato("Alternativo " + (i + 1), c.nombre + " · " + c.telefono));
+      const mismaZona = distrito && provincia && !distrito.localeCompare(provincia, "es", { sensitivity: "base" });
+      imprimirDato("Entrega", tipo === "envio" ?
+        [direccion, distrito, !mismaZona && provincia].filter(Boolean).join(", ") : "Recojo en tienda");
+      if (ficha.entrega.referencia) imprimirDato("Referencia", ficha.entrega.referencia);
+      fila += 8;
     } else {
       escribir(pagina, "Pedido " + ficha.codigo, margen, 123, 9, normal, gris);
       fila = 142;

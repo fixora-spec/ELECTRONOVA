@@ -12,7 +12,7 @@ const TablaProductosAdmin = ({ productos, categorias, onEdit, onDelete, onToggle
 
   return (
     <div className="tabla-contenedor">
-      <table className="tabla-admin">
+      <table className="tabla-admin tabla-admin-productos">
         <thead>
           <tr>
             <th style={{ width: '80px' }}>Imagen</th>
@@ -27,7 +27,7 @@ const TablaProductosAdmin = ({ productos, categorias, onEdit, onDelete, onToggle
         <tbody>
           {productos.length > 0 ? (
             productos.map((prod) => {
-              const imgUrl = getProductoImagen(prod);
+              const imgUrl = getProductoImagen(prod, null);
               return (
                 <tr key={prod._id}>
                   <td>
@@ -35,7 +35,7 @@ const TablaProductosAdmin = ({ productos, categorias, onEdit, onDelete, onToggle
                       <img
                         src={imgUrl}
                         alt={prod.nombre}
-                        style={{ width: '50px', height: '50px', objectFit: 'cover', borderRadius: '4px' }}
+                        className="admin-imagen-producto" loading="lazy"
                       />
                     ) : (
                       <div style={{ width: '50px', height: '50px', backgroundColor: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '4px', color: '#aaa' }}>
@@ -46,34 +46,25 @@ const TablaProductosAdmin = ({ productos, categorias, onEdit, onDelete, onToggle
                   <td className="fw-bold">{prod.nombre}</td>
                   <td>{getCategoriaNombre(prod.idCategoria)}</td>
                   <td>S/ {prod.precio?.toFixed(2) || '0.00'}</td>
-                  <td>{prod.productoDestacado ? 'Sí' : 'No'}</td>
+                  <td><span className="admin-etiqueta-destacado">Destacado · </span>{prod.productoDestacado ? 'Sí' : 'No'}</td>
                   <td>
                     <button
                       type="button"
                       onClick={() => (onToggleEstado ? onToggleEstado(prod) : onEdit(prod))}
                       className={`badge-estado ${prod.estado !== false ? 'activo' : 'inactivo'}`}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: '12px',
-                        fontSize: '0.8rem',
-                        fontWeight: 'bold',
-                        border: 'none',
-                        cursor: 'pointer',
-                        backgroundColor: prod.estado !== false ? '#e6f4ea' : '#fce8e6',
-                        color: prod.estado !== false ? '#137333' : '#c5221f',
-                        transition: 'all 0.2s ease'
-                      }}
-                      title="Haz clic para cambiar el estado (Activo / Inactivo)"
+                      aria-pressed={prod.estado !== false}
+                      aria-label={`Estado activo de ${prod.nombre}`}
+                      title="Cambiar el estado del producto"
                     >
                       {prod.estado !== false ? '● Activo' : '○ Inactivo'}
                     </button>
                   </td>
                   <td>
                     <div className="acciones-celda">
-                      <button className="btn-accion btn-editar" onClick={() => onEdit(prod)} title="Editar">
+                      <button className="btn-accion btn-editar" onClick={() => onEdit(prod)} title="Editar" aria-label={`Editar ${prod.nombre}`}>
                         <Edit2 size={18} />
                       </button>
-                      <button className="btn-accion btn-eliminar" onClick={() => onDelete(prod._id)} title="Eliminar">
+                      <button className="btn-accion btn-eliminar" onClick={() => onDelete(prod._id)} title="Eliminar" aria-label={`Eliminar ${prod.nombre}`}>
                         <Trash2 size={18} />
                       </button>
                     </div>

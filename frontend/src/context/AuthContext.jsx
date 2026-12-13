@@ -1,166 +1,162 @@
 /* eslint-disable react-refresh/only-export-components */
-// Contexto y proveedor de autenticación
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useRef, useCallback } from 'react';
 import { authService } from '../services/auth.service';
+import CuentaBloqueada from '../components/organisms/CuentaBloqueada';
+import { descartarIntento } from './retornoCompra';
 
 export const AuthContext = createContext();
+const CAMBIO_SESION = 'electronova.cambio-sesion';
 
-// Utilidades de sesión
-const safeParse = (raw) => {
-  if (!raw || raw === 'undefined' || raw === 'null') return null;
+export const esRolAdmin = (rol) =>
+  ['ADMIN', 'ADMINISTRATOR', 'ADMINISTRADOR'].includes(String(rol || '').toUpperCase());
+
+function avisarPestanas() {
+  // Las cookies se comparten entre pestañas. Nunca se publican tokens ni datos personales.
   try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-};
+    localStorage.setItem(CAMBIO_SESION, String(Date.now()));
+  } catch { /* Sin almacenamiento compartido, la sesión se verifica al recargar. */ }
+}
 
-export const esRolAdmin = (rol) => {
-  const rolUpper = String(rol || '').toUpperCase();
-  return rolUpper === 'ADMIN' || rolUpper === 'ADMINISTRATOR' || rolUpper === 'ADMINISTRADOR';
-};
+function limpiarCache() {
+  try {
+    for (const nombre of ['token', 'refreshToken', 'user', 'admin']) sessionStorage.removeItem(nombre);
+  } catch { /* El navegador puede impedir el almacenamiento. */ }
+}
 
-// Proveedor de autenticación
+function cancelarCompra() {
+  try { descartarIntento(); } catch { /* La falta de acceso local no debe impedir salir. */ }
+}
+
+function guardarSesion(data) {
+  const user = data.user || data.newUser || data.admin || data.credentials;
+  if (!(user?._id || user?.id) || !user.rol) throw new Error('No se pudo confirmar la identidad de la cuenta.');
+  const admin = esRolAdmin(user.rol) ? user : null;
+  // Los JWT de la web viven únicamente en cookies HttpOnly.
+  limpiarCache();
+  return { user, admin, token: 'cookie-session' };
+}
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() =>
-    safeParse(sessionStorage.getItem('user') || sessionStorage.getItem('admin'))
-  );
+  // El perfil en caché no autoriza a mostrar compras hasta verificarlo en el servidor.
+  const [sesion, setSesion] = useState(null);
+  const [bloqueo, setBloqueo] = useState(null);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
+  const version = useRef(0);
 
-  const [admin, setAdmin] = useState(() => safeParse(sessionStorage.getItem('admin')));
-
-  const [token, setToken] = useState(() => {
-    const savedToken = sessionStorage.getItem('token');
-    return savedToken && savedToken !== 'undefined' && savedToken !== 'null' ? savedToken : null;
-  });
-
-  const limpiarSesionLocal = () => {
-    setToken(null);
-    setUser(null);
-    setAdmin(null);
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('refreshToken');
-    sessionStorage.removeItem('user');
-    sessionStorage.removeItem('admin');
-  };
-
-  const guardarSesionLocal = (cuenta, authToken, adminData = null, refreshToken = null) => {
-    if (authToken) {
-      setToken(authToken);
-      sessionStorage.setItem('token', authToken);
-    }
-    if (refreshToken) {
-      sessionStorage.setItem('refreshToken', refreshToken);
-    }
-    if (cuenta) {
-      setUser(cuenta);
-      sessionStorage.setItem('user', JSON.stringify(cuenta));
-    }
-    if (adminData) {
-      setAdmin(adminData);
-      sessionStorage.setItem('admin', JSON.stringify(adminData));
-    } else {
-      setAdmin(null);
-      sessionStorage.removeItem('admin');
-    }
-  };
-
-  // Verificación de sesión activa
   useEffect(() => {
-    let cancelado = false;
-
-    const verificarSesionActiva = async () => {
-      try {
-        const perfilData = await authService.checkSession();
-        if (cancelado) return;
-        const cuenta = perfilData?.user || perfilData?.admin;
-        if (cuenta) {
-          const tokenActual = token || 'cookie-session';
-          const adminObj = esRolAdmin(cuenta.rol) || perfilData?.admin ? perfilData.admin || cuenta : null;
-          guardarSesionLocal(cuenta, tokenActual, adminObj);
-        }
-      } catch {
-        if (!cancelado && (!sessionStorage.getItem('token') || sessionStorage.getItem('token') === 'cookie-session')) {
-          limpiarSesionLocal();
-        }
+    const actual = ++version.current;
+    function invalidar() {
+      version.current++;
+      limpiarCache();
+      setSesion(null);
+      setVerificandoSesion(false);
+    }
+    function bloquear(evento) {
+      cancelarCompra();
+      invalidar();
+      setBloqueo(evento.detail);
+    }
+    function cambioExterno(evento) {
+      if (evento.key === CAMBIO_SESION || evento.key === null) {
+        cancelarCompra();
+        invalidar();
+        setBloqueo(null);
       }
-    };
+    }
+    window.addEventListener('electronova:cuenta-bloqueada', bloquear);
+    window.addEventListener('storage', cambioExterno);
+    window.addEventListener('electronova:sesion-cerrada', invalidar);
 
-    verificarSesionActiva();
+    async function verificar() {
+      try {
+        const perfil = await authService.checkSession();
+        if (version.current !== actual) return;
+        setSesion(guardarSesion(perfil));
+      } catch (error) {
+        if (version.current !== actual) return;
+        if (error.response) limpiarCache();
+        setSesion(null);
+      } finally {
+        if (version.current === actual) setVerificandoSesion(false);
+      }
+    }
 
+    // StrictMode monta y desmonta el proveedor una vez antes del primer uso.
+    const timer = setTimeout(verificar, 0);
     return () => {
-      cancelado = true;
+      clearTimeout(timer);
+      version.current = actual + 1;
+      window.removeEventListener('electronova:cuenta-bloqueada', bloquear);
+      window.removeEventListener('storage', cambioExterno);
+      window.removeEventListener('electronova:sesion-cerrada', invalidar);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Acciones de autenticación
-  const login = async (credenciales) => {
-    const data = await authService.login(credenciales);
-
-    if (data.issues && data.issues.length > 0) {
-      const err = new Error(data.issues[0]?.message || 'Credenciales incorrectas.');
-      err.response = { data };
-      throw err;
-    }
-
-    let usuarioActual = data.user || data.admin || data.credentials;
-    const authToken = data.accessToken || data.token || data.jwtToken || 'cookie-session';
-
-    if (!usuarioActual) {
-      try {
-        const perfilData = await authService.checkSession();
-        usuarioActual = perfilData.user || perfilData.admin;
-      } catch {
-        const correoRef = credenciales.correo || credenciales.email;
-        usuarioActual = { correo: correoRef, rol: 'CLIENTE' };
+  async function autenticar(accion, datos) {
+    const actual = ++version.current;
+    try {
+      const data = await accion(datos);
+      if (actual !== version.current) throw new Error('La sesión cambió. Vuelve a intentarlo.');
+      if (data.issues?.length) {
+        const error = new Error(data.issues[0]?.message || 'Verifica los datos de tu cuenta.');
+        error.response = { data };
+        throw error;
       }
+      const cuenta = guardarSesion(data);
+      setSesion(cuenta);
+      avisarPestanas();
+      return { ...data, ...cuenta };
+    } finally {
+      if (actual === version.current) setVerificandoSesion(false);
     }
+  }
 
-    const adminData = esRolAdmin(usuarioActual?.rol) || data.admin ? data.admin || usuarioActual : null;
-    guardarSesionLocal(usuarioActual, authToken, adminData, data.refreshToken);
+  async function logout() {
+    version.current++;
+    cancelarCompra();
+    // En la vista de bloqueo, esperar al cierre de las cookies de sesión y
+    // soporte antes de cargar de nuevo la tienda como invitado.
+    const cierre = authService.logout();
+    limpiarCache();
+    setSesion(null);
+    setVerificandoSesion(false);
+    if (bloqueo) await cierre;
+    else await cierre.catch(() => {});
+    avisarPestanas();
+  }
 
-    data.user = usuarioActual;
-    data.admin = adminData;
-    return data;
-  };
+  async function volverComoInvitado() {
+    await logout();
+    window.location.replace('/');
+  }
 
-  const register = async (datosRegistro) => {
-    const data = await authService.register(datosRegistro);
+  // Solo los campos de presentación se renuevan. El rol y la sesión los establece la API.
+  const actualizarPerfil = useCallback(({ correo, nombres, apellidos, foto }) => {
+    setSesion(actual => {
+      const usuario = actual?.user;
+      if (!usuario || actual.admin || usuario.correo !== correo) return actual;
+      if (usuario.nombres === nombres && usuario.apellidos === apellidos && usuario.foto === foto) return actual;
+      return { ...actual, user: { ...usuario, nombres, apellidos, foto } };
+    });
+  }, []);
 
-    if (data.issues && data.issues.length > 0) {
-      const err = new Error(data.issues[0]?.message || 'Error al registrar la cuenta.');
-      err.response = { data };
-      throw err;
-    }
+  // Al bloquearse la cuenta se desmontan todas las páginas, también los diálogos abiertos.
+  if (bloqueo) {
+    return <CuentaBloqueada cuenta={bloqueo.cuenta} salir={volverComoInvitado} />;
+  }
 
-    const usuarioActual = data.user || data.newUser;
-    const authToken = data.accessToken || data.token || data.jwtToken || 'cookie-session';
-    guardarSesionLocal(usuarioActual, authToken, null, data.refreshToken);
-
-    return data;
-  };
-
-  const logout = async () => {
-    await authService.logout().catch(() => {});
-    limpiarSesionLocal();
-  };
-
-  const isAdmin = esRolAdmin(user?.rol) || !!admin;
-
+  const user = sesion?.user || null;
+  const admin = sesion?.admin || null;
+  const isCliente = !admin && user?.rol?.toUpperCase() === 'CLIENTE';
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        admin,
-        token,
-        rol: user?.rol || 'invitado',
-        isAdmin,
-        isAuthenticated: !!token,
-        login,
-        register,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user, admin, token: sesion?.token || null, rol: user?.rol || 'invitado',
+      isAdmin: Boolean(admin), isCliente, isAuthenticated: Boolean(sesion),
+      verificandoSesion, actualizarPerfil,
+      login: (datos) => autenticar(authService.login, datos),
+      register: (datos) => autenticar(authService.register, datos),
+      logout,
+    }}>
       {children}
     </AuthContext.Provider>
   );

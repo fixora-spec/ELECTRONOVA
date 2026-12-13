@@ -21,7 +21,7 @@ const getProductos = async (req, res) => {
       });
     }
 
-    const response = await productosService.getProductos(page, limit, soloActivos);
+    const response = await productosService.getProductos(page, limit, soloActivos, req.query.soloDestacados === "true");
     return res.status(200).json({
       message: "Productos Obtenidos",
       data: response.productos,

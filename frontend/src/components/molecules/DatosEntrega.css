@@ -1,0 +1,77 @@
+.ec-compra .ec-dialogo.ec-pago-entrega {
+  width: min(94vw, 640px);
+  scroll-padding-block: 105px 28px;
+}
+.ec-pago-entrega > .ec-cabecera {
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.ec-domicilio,
+.ec-domicilio > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 14px;
+}
+.ec-domicilio { gap: 20px; }
+.ec-domicilio > section {
+  border-top: 1px solid var(--ec-linea);
+  padding-top: 18px;
+}
+.ec-domicilio h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.04rem;
+  letter-spacing: -.015em;
+}
+.ec-domicilio h3 svg { color: #17639b; }
+.ec-domicilio-par {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 13px;
+  align-items: start;
+}
+.ec-domicilio .ec-control { grid-template-columns: minmax(0, 1fr); }
+.ec-domicilio .ec-control input::placeholder { font-size: .9rem; color: #617890; }
+.ec-domicilio .ec-control input[aria-invalid="true"] { border-color: #ba3047; }
+.ec-domicilio .ec-control small { color: #a22238; font-size: .82rem; font-weight: 600; }
+.ec-domicilio .ec-nota { font-size: .86rem; }
+.ec-alterno {
+  padding: 4px 14px 14px;
+  border: 1px solid var(--ec-linea);
+  background: #f6f9fc;
+  border-radius: 13px;
+}
+.ec-alterno h4 { font-size: .95rem; }
+.ec-alterno .ec-separar { margin-bottom: 4px; }
+.ec-quitar-contacto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+  background: transparent;
+  border: 0;
+  color: #9b2739;
+}
+.ec-quitar-contacto:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ec-agregar-contacto { display: grid; justify-items: start; gap: 8px; }
+.ec-agregar-contacto .ec-secundario { font-size: .9rem; min-height: 44px; }
+.ec-cobertura { padding: 11px 14px; border-radius: 11px; background: var(--ec-suave); }
+@media (max-width: 528px) {
+  .ec-domicilio-par { grid-template-columns: minmax(0, 1fr); }
+  .ec-agregar-contacto .ec-secundario { width: 100%; }
+  .ec-domicilio h3 { font-size: 1rem; }
+  .ec-alterno { padding-inline: 11px; }
+  .ec-domicilio .ec-control input::placeholder { font-size: .86rem; }
+}
+@media (max-height: 480px) {
+  .ec-compra .ec-dialogo.ec-pago-entrega { scroll-padding-block-start: 16px; }
+  .ec-pago-entrega > .ec-cabecera { position: static; }
+}

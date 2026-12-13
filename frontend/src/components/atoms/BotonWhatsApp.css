@@ -1,8 +1,19 @@
-.boton-whatsapp-flotante {
+.wa-zona {
   position: fixed;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  inset: max(88px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  pointer-events: none;
   z-index: 80;
+}
+.boton-whatsapp-flotante {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: grid;
   place-items: center;
   width: 52px;
@@ -13,19 +24,27 @@
   color: white;
   box-shadow: 0 3px 12px rgb(0 43 22 / 28%);
 }
-
-.boton-whatsapp-flotante svg { width: 28px; height: 28px; }
+.boton-whatsapp-flotante svg { width: 28px; height: 28px; pointer-events: none; }
 .boton-whatsapp-flotante:hover { background: #056338; }
 .boton-whatsapp-flotante:focus-visible {
   outline: 3px solid #ffc525;
   outline-offset: 3px;
 }
-
-@media (max-width: 540px) {
-  .boton-whatsapp-flotante {
-    width: 48px;
-    height: 48px;
-    right: max(12px, env(safe-area-inset-right));
-    bottom: max(12px, env(safe-area-inset-bottom));
+.boton-whatsapp-flotante.wa-moviendo {
+  cursor: grabbing;
+  background: #056338;
+  box-shadow: 0 0 0 6px rgb(12 171 103 / 30%), 0 8px 20px rgb(0 43 22 / 34%);
+}
+body:has(dialog[open], [aria-modal="true"]:not(dialog)) .wa-zona { display: none; }
+@media (max-width: 992px) {
+  .wa-zona {
+    inset: max(78px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
+  .boton-whatsapp-flotante { width: 48px; height: 48px; }
+  .boton-whatsapp-flotante svg { width: 26px; height: 26px; }
+  body:has(textarea:focus, input:focus, select:focus) .wa-zona { display: none; }
+}
+@media (max-height: 155px) {
+  .wa-zona { display: none; }
 }
