@@ -1,27 +1,34 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Outlet, Route, Routes, useLocation } from "react-router-dom";
 import Encabezado from "./components/organisms/Encabezado";
 import PieDePagina from "./components/organisms/PieDePagina";
 import { PaginaInicio } from "./components/pages/PaginaInicio";
 import { Productos } from "./components/pages/Productos";
 import { Nosotros } from "./components/pages/Nosotros";
-import { Contacto } from "./components/pages/Contacto";
 import { Login } from "./components/pages/Login";
-import { Register } from "./components/pages/Register";
-import { ForgotPassword } from "./components/pages/ForgotPassword";
-import { ResetPassword } from "./components/pages/ResetPassword";
 import { DashboardAdmin } from "./components/pages/DashboardAdmin";
 import { AdminCategorias } from "./components/pages/AdminCategorias";
 import { AdminProductos } from "./components/pages/AdminProductos";
 import AdminLayout from "./components/templates/AdminLayout";
 import RutaPrivada from "./components/templates/RutaPrivada";
-import BotonWhatsApp from "./components/atoms/BotonWhatsApp";
 import { WhatsAppProvider } from "./context/WhatsAppContext";
 import { CarritoProvider } from "./context/CarritoContext";
+import AccesoCarrito from "./components/templates/AccesoCarrito";
+import { MisPedidos } from "./components/pages/MisPedidos";
 import { Carrito } from "./components/pages/Carrito";
-import { Pedido } from "./components/pages/Pedido";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ErrorBoundary from "./components/utilities/ErrorBoundary";
+
+// Carga bajo demanda de los formularios, el contacto y los detalles de la tienda.
+const Register = lazy(() => import("./components/pages/Register").then(modulo => ({ default: modulo.Register })));
+const ForgotPassword = lazy(() => import("./components/pages/ForgotPassword").then(modulo => ({ default: modulo.ForgotPassword })));
+const ResetPassword = lazy(() => import("./components/pages/ResetPassword").then(modulo => ({ default: modulo.ResetPassword })));
+const Contacto = lazy(() => import("./components/pages/Contacto").then(modulo => ({ default: modulo.Contacto })));
+const Pedido = lazy(() => import("./components/pages/Pedido"));
+const AdminPedidos = lazy(() => import("./components/pages/AdminPedidos").then(modulo => ({ default: modulo.AdminPedidos })));
+const AdminMensajes = lazy(() => import("./components/pages/AdminMensajes"));
+const esperaCuenta = <p role="status">Cargando formulario…</p>;
+const esperaPedido = <p role="status">Cargando el pedido…</p>;
 
 // Restablecer el scroll al inicio en cada cambio de ruta
 const ScrollToTop = () => {
@@ -45,7 +52,6 @@ const PublicLayout = () => (
       <Encabezado />
       <Outlet />
       <PieDePagina />
-      <BotonWhatsApp />
     </CarritoProvider>
   </WhatsAppProvider>
 );
@@ -61,15 +67,16 @@ function App() {
           <Route element={<PublicLayout />}>
             <Route path="/" element={<PaginaInicio />} />
             <Route path="/productos" element={<Productos />} />
-            <Route path="/carrito" element={<Carrito />} />
-            <Route path="/pedido/:codigo" element={<Pedido />} />
+            <Route path="/carrito" element={<AccesoCarrito><Carrito /></AccesoCarrito>} />
+            <Route path="/pedido/:codigo" element={<AccesoCarrito><Suspense fallback={esperaPedido}><Pedido /></Suspense></AccesoCarrito>} />
+            <Route path="/mis-pedidos" element={<AccesoCarrito><MisPedidos /></AccesoCarrito>} />
             <Route path="/nosotros" element={<Nosotros />} />
-            <Route path="/contacto" element={<Contacto />} />
+            <Route path="/contacto" element={<Suspense fallback={<p role="status">Cargando contacto…</p>}><Contacto /></Suspense>} />
             <Route path="/login" element={<Login />} />
-            <Route path="/registro" element={<Register />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/registro" element={<Suspense fallback={esperaCuenta}><Register /></Suspense>} />
+            <Route path="/register" element={<Suspense fallback={esperaCuenta}><Register /></Suspense>} />
+            <Route path="/forgot-password" element={<Suspense fallback={esperaCuenta}><ForgotPassword /></Suspense>} />
+            <Route path="/reset-password" element={<Suspense fallback={esperaCuenta}><ResetPassword /></Suspense>} />
           </Route>
 
           {/* Rutas de administración */}
@@ -77,6 +84,8 @@ function App() {
             <Route element={<AdminLayout />}>
               <Route path="/admin/dashboard" element={<DashboardAdmin />} />
               <Route path="/admin/categorias" element={<AdminCategorias />} />
+              <Route path="/admin/pedidos" element={<Suspense fallback={esperaPedido}><AdminPedidos /></Suspense>} />
+              <Route path="/admin/mensajes" element={<Suspense fallback={<p role="status">Cargando mensajes…</p>}><AdminMensajes /></Suspense>} />
               <Route path="/admin/productos" element={<AdminProductos />} />
             </Route>
           </Route>

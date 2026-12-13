@@ -1,15 +1,24 @@
+import { limpiarSoporte } from "../services/soporte.service.js";
 import * as z from "zod";
+import { tokenAccesoDe } from "../middlewares/auth.middleware.js";
+import { responderBloqueo } from "../services/cuenta.service.js";
 import { authService } from "../services/auth.service.js";
-import { registerUserSchema, loginUserSchema } from "../schemas/auth.schema.js";
+import { registerUserSchema, loginUserSchema, passwordNueva } from "../schemas/auth.schema.js";
+
+// Mantiene el contrato Bearer para clientes de API ajenos al navegador.
+// La interfaz web solo recibe el perfil y cookies HttpOnly.
+const tokensParaApi = (req, tokens) => (req.get("Origin") || req.get("Sec-Fetch-Site")) ? {} : {
+  accessToken: tokens.accessToken, jwtToken: tokens.jwtToken, refreshToken: tokens.refreshToken,
+};
 
 // Opciones de cookies
-const getRefreshTokenCookieOptions = () => {
+const getRefreshTokenCookieOptions = (maxAge) => {
   const isProd = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge,
     path: "/",
   };
 };
@@ -25,129 +34,66 @@ const getAuthTokenCookieOptions = () => {
   };
 };
 
-// Registro de usuario
+const correoNormalizado = z.string().trim().max(150).email("Ingresa un correo válido.").toLowerCase();
+const datosCorreo = z.object({ correo: correoNormalizado });
+const reto = z.object({
+  solicitud: z.string().regex(/^[a-f0-9]{32}$/),
+  pin: z.string().regex(/^\d{10}$/),
+});
+const verificacion = datosCorreo.extend(reto.shape);
+const cambio = datosCorreo.extend({
+  permiso: z.string().regex(/^[a-f0-9]{64}$/),
+  nuevaContrasena: passwordNueva,
+});
+
+function validar(esquema, entrada, mensaje) {
+  const resultado = esquema.safeParse(entrada);
+  if (!resultado.success) {
+    throw Object.assign(new Error(mensaje || resultado.error.issues[0].message), { status: 400 });
+  }
+  return resultado.data;
+}
+
+// Ambas etapas validan y normalizan el mismo conjunto de campos obligatorios.
+function datosRegistro(cuerpo) {
+  const d = cuerpo || {};
+  const nombres = d.nombres ?? d.firstname;
+  const apellidos = d.apellidos ?? d.lastname;
+  const confirmarContraseña = d.confirmarContraseña ?? d.rePassword;
+  if (typeof nombres !== "string" || typeof apellidos !== "string" || !confirmarContraseña) {
+    throw Object.assign(new Error("Completa tus nombres, apellidos y la confirmación de tu contraseña."), { status: 400 });
+  }
+  return validar(registerUserSchema, {
+    nombres: nombres.trim(), apellidos: apellidos.trim(),
+    correo: validar(correoNormalizado, d.correo ?? d.email, "Ingresa un correo válido."),
+    contraseña: d.contraseña ?? d.password ?? d.contrasena, confirmarContraseña,
+    rol: d.rol, gender: d.gender, birthdate: d.birthdate,
+  });
+}
+
+const solicitarRegistro = async (req, res) => {
+  const respuesta = await authService.solicitarRegistro(datosRegistro(req.body));
+  return res.status(202).json(respuesta);
+};
+
 const register = async (req, res) => {
-  const {
-    firstname,
-    lastname,
-    nombres,
-    apellidos,
-    gender,
-    birthdate,
-    email,
-    password,
-    rePassword,
-    nombre,
-    correo,
-    contraseña,
-    contrasena,
-    confirmarContraseña,
-    rol,
-  } = req.body;
-
-  const resolvedFirstname = firstname || nombres || (nombre ? nombre.split(" ")[0] : undefined);
-  const resolvedLastname =
-    lastname || apellidos || (nombre ? nombre.split(" ").slice(1).join(" ") || nombre : undefined);
-  const resolvedEmail = email || correo;
-  const resolvedPassword = password || contraseña || contrasena;
-  const resolvedRePassword = rePassword || confirmarContraseña || resolvedPassword;
-  const resolvedRol = rol || "CLIENTE";
-  const resolvedNombreCompleto =
-    [resolvedFirstname, resolvedLastname].filter(Boolean).join(" ").trim() || nombre;
-
-  try {
-    await registerUserSchema.parseAsync({
-      firstname: resolvedFirstname,
-      lastname: resolvedLastname,
-      nombres: resolvedFirstname,
-      apellidos: resolvedLastname,
-      nombre: resolvedNombreCompleto,
-      gender,
-      birthdate,
-      email: resolvedEmail,
-      correo: resolvedEmail,
-      password: resolvedPassword,
-      contraseña: resolvedPassword,
-      rePassword: resolvedRePassword,
-      confirmarContraseña: resolvedRePassword,
-      rol: resolvedRol,
-    });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return res.json({ issues: error.issues });
-    }
-  }
-
-  try {
-    const newUser = await authService.register({
-      firstname: resolvedFirstname,
-      lastname: resolvedLastname,
-      nombres: resolvedFirstname,
-      apellidos: resolvedLastname,
-      nombre: resolvedNombreCompleto || "Usuario",
-      gender,
-      birthdate,
-      email: resolvedEmail,
-      correo: resolvedEmail,
-      password: resolvedPassword,
-      contraseña: resolvedPassword,
-      rol: resolvedRol,
-    });
-
-    const tokenFinal = newUser.accessToken || newUser.jwtToken;
-    res.cookie("authToken", tokenFinal, getAuthTokenCookieOptions());
-    if (newUser.refreshToken) {
-      res.cookie("refreshToken", newUser.refreshToken, getRefreshTokenCookieOptions());
-    }
-
-    return res.status(201).json({
-      message: "Registro exitoso. ¡Bienvenido a ELECTRONOVA!",
-      accessToken: tokenFinal,
-      jwtToken: tokenFinal,
-      refreshToken: newUser.refreshToken,
-      user: newUser.user,
-    });
-  } catch (error) {
-    if (error.code === "INVALID_EMAIL_DOMAIN") {
-      return res.json({
-        issues: [
-          {
-            expected: "string",
-            code: "invalid_email",
-            path: ["email"],
-            message: error.message,
-          },
-        ],
-      });
-    }
-    if (error.code === "P2002" || error.code === 11000 || error.status === 400) {
-      return res.json({
-        issues: [
-          {
-            expected: "string",
-            code: "unique",
-            path: ["email"],
-            message: "El email ya esta registrado",
-          },
-        ],
-      });
-    }
-    return res.json({
-      issues: [
-        {
-          expected: "any",
-          code: "any",
-          path: ["any"],
-          message: "Error desconocido",
-        },
-      ],
-    });
-  }
+  const datos = datosRegistro(req.body);
+  const confirmacion = validar(reto, req.body, "Verifica tu correo con el código de 10 dígitos.");
+  const nuevo = await authService.register({
+    ...datos, ...confirmacion, browser: req.headers["user-agent"] || "", ip: req.ip || "",
+  });
+  limpiarSoporte(res);
+  res.cookie("authToken", nuevo.accessToken, getAuthTokenCookieOptions());
+  res.cookie("refreshToken", nuevo.refreshToken, getRefreshTokenCookieOptions(nuevo.refreshMaxAge));
+  return res.status(201).json({
+    message: "Registro exitoso. ¡Bienvenido a ELECTRONOVA!",
+    ...tokensParaApi(req, nuevo), user: nuevo.user,
+  });
 };
 
 // Inicio de sesión
 const login = async (req, res) => {
-  const { email, password, correo, contraseña, contrasena, recordarme } = req.body;
+  const { email, password, correo, contraseña, contrasena, recordarme } = req.body || {};
   const resolvedEmail = email || correo;
   const resolvedPassword = password || contraseña || contrasena;
 
@@ -163,15 +109,22 @@ const login = async (req, res) => {
     if (error instanceof z.ZodError) {
       return res.json({ issues: error.issues });
     }
+    throw error;
   }
 
-  const result = await authService.login({
-    email: resolvedEmail,
-    password: resolvedPassword,
-    recordarme: Boolean(recordarme),
-    browser: req.headers["user-agent"] || "",
-    ip: req.ip || "",
-  });
+  let result;
+  try {
+    result = await authService.login({
+      email: resolvedEmail,
+      password: resolvedPassword,
+      recordarme: Boolean(recordarme),
+      browser: req.headers["user-agent"] || "",
+      ip: req.ip || "",
+    });
+  } catch (error) {
+    if (error.code === "CUENTA_BLOQUEADA") return responderBloqueo(error, res);
+    throw error;
+  }
 
   if (result.error === "INVALID_CREDENTIALS") {
     return res.json({
@@ -187,18 +140,17 @@ const login = async (req, res) => {
   }
 
   const { user, jwtToken, refreshToken, accessToken } = result;
+  limpiarSoporte(res);
   const tokenFinal = accessToken || jwtToken;
 
   res.cookie("authToken", tokenFinal, getAuthTokenCookieOptions());
-  res.cookie("refreshToken", refreshToken, getRefreshTokenCookieOptions());
+  res.cookie("refreshToken", refreshToken, getRefreshTokenCookieOptions(result.refreshMaxAge));
 
   const nombreMostrar = (user.nombres ? `${user.nombres} ${user.apellidos || ""}`.trim() : user.correo).trim();
 
   return res.json({
     message: `Bienvenido, ${nombreMostrar}`,
-    accessToken: tokenFinal,
-    jwtToken: tokenFinal,
-    refreshToken,
+    ...tokensParaApi(req, result),
     user,
   });
 };
@@ -219,99 +171,90 @@ const refresh = async (req, res) => {
     });
 
     res.cookie("authToken", result.accessToken, getAuthTokenCookieOptions());
-    res.cookie("refreshToken", result.refreshToken, getRefreshTokenCookieOptions());
+    res.cookie("refreshToken", result.refreshToken, getRefreshTokenCookieOptions(result.refreshMaxAge));
 
     return res.json({
       message: "Token renovado exitosamente",
-      accessToken: result.accessToken,
-      jwtToken: result.accessToken,
+      ...tokensParaApi(req, result),
       user: result.user,
     });
   } catch (error) {
+    if (error.code === "CUENTA_BLOQUEADA") return responderBloqueo(error, res);
     res.clearCookie("authToken", { path: "/" });
     res.clearCookie("refreshToken", { path: "/" });
-    return res.status(error.status || 403).json({
-      message: error.message || "Token inválido o expirado",
+    return res.status(error.status || 500).json({
+      message: error.status ? error.message : "No se pudo renovar la sesión.",
     });
   }
 };
 
 // Cierre de sesión
 const logout = async (req, res) => {
+  limpiarSoporte(res);
   const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
-  const userId = req.user?.id || req.admin?.id;
+  const accessToken = tokenAccesoDe(req);
 
   res.clearCookie("authToken", { path: "/" });
   res.clearCookie("refreshToken", { path: "/" });
 
   try {
-    await authService.logout({ refreshToken, userId });
-  } catch {}
+    await authService.logout({ refreshToken, accessToken });
+  } catch {
+    return res.status(500).json({ message: "No se pudo cerrar la sesión en el servidor." });
+  }
 
   return res.json({ message: "Sesión cerrada correctamente" });
 };
 
 // Perfil de usuario autenticado
-const getProfile = async (req, res) => {
-  try {
-    const user = await authService.obtenerPerfil(req.user?.id || req.admin?.id);
-    const isAdmin = ["ADMIN", "ADMINISTRATOR", "ADMINISTRADOR"].includes((user.rol || "").toUpperCase());
-    return res.json({
-      message: "Perfil obtenido exitosamente.",
-      user,
-      admin: isAdmin ? user : null,
-    });
-  } catch (error) {
-    return res.status(error.status || 500).json({ message: error.message || "Error desconocido" });
-  }
+const getProfile = (req, res) => {
+  const { _id, nombres, apellidos, correo, rol } = req.user;
+  const user = { _id, nombres, apellidos, correo, rol };
+  return res.json({
+    message: "Perfil obtenido exitosamente.",
+    user,
+    admin: req.admin ? user : null,
+  });
 };
 
-// Solicitud de recuperación de contraseña
+// La recuperación no incluye códigos ni permisos en las URL.
 const forgotPassword = async (req, res) => {
-  try {
-    const email = req.body.email || req.body.correo;
-    if (!email) {
-      return res.status(400).json({ message: "El correo electrónico es obligatorio." });
-    }
-    await authService.solicitarRecuperacion(email, req.headers.origin);
-    return res.json({ message: "Se ha enviado un enlace de recuperación a su correo electrónico." });
-  } catch (error) {
-    return res.status(error.status || 500).json({ message: error.message || "Error al procesar la solicitud" });
-  }
+  const correo = validar(correoNormalizado, req.body?.correo ?? req.body?.email, "Ingresa un correo válido.");
+  return res.status(202).json(await authService.solicitarRecuperacion(correo));
 };
 
-// Restablecimiento de contraseña
+const verificarRecuperacion = async (req, res) => {
+  const datos = validar(verificacion, req.body, "Escribe el código de 10 dígitos que solicitaste.");
+  return res.json(await authService.verificarRecuperacion(datos));
+};
+
 const resetPassword = async (req, res) => {
-  try {
-    const { id, token, password, nuevaContrasena } = req.body;
-    const nuevaPass = password || nuevaContrasena;
-    if (!id || !token || !nuevaPass) {
-      return res.status(400).json({ message: "Todos los datos son obligatorios para restablecer la contraseña." });
-    }
-    await authService.restablecerContraseña(id, token, nuevaPass);
-    return res.json({ message: "Contraseña actualizada exitosamente." });
-  } catch (error) {
-    return res.status(error.status || 500).json({ message: error.message || "Error al restablecer la contraseña" });
-  }
+  const datos = validar(cambio, req.body, "Verifica el código y revisa el formato de la nueva contraseña.");
+  await authService.restablecerContraseña(datos);
+  return res.json({ message: "Contraseña actualizada. Vuelve a iniciar sesión." });
 };
 
 const authController = {
+  solicitarRegistro,
   register,
   login,
   refresh,
   logout,
   getProfile,
   forgotPassword,
+  verificarRecuperacion,
   resetPassword,
 };
 
 export {
   authController,
+  solicitarRegistro,
   register,
   login,
   refresh,
   logout,
   getProfile,
   forgotPassword,
+  verificarRecuperacion,
   resetPassword,
 };

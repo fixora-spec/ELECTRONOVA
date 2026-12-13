@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { CarritoContext } from '../hooks/useCarrito';
 
-const ALMACEN = 'electronova.carrito.v1';
+const ALMACEN = 'electronova.carrito.v2.';
 const codigoProducto = /^[a-f\d]{24}$/i;
 const claveValida = /^[a-f\d]{32}$/i;
 
@@ -31,15 +32,16 @@ function leerCarrito(valor) {
   }
 }
 
-function inicializar() {
+function inicializar(claveAlmacen) {
+  if (!claveAlmacen) return carritoVacio();
   try {
-    return leerCarrito(localStorage.getItem(ALMACEN)) || carritoVacio();
+    return leerCarrito(localStorage.getItem(claveAlmacen)) || carritoVacio();
   } catch {
     return carritoVacio();
   }
 }
 
-function escribirCarrito(carrito) {
+function escribirCarrito(claveAlmacen, carrito) {
   // Las fotos subidas pueden pesar varios MB. Se recuperan del catálogo al volver.
   const items = carrito.items.map((item) => {
     if (/^(data:|blob:)/i.test(item.imagenPrincipal)) {
@@ -48,37 +50,56 @@ function escribirCarrito(carrito) {
     return item;
   });
   try {
-    localStorage.setItem(ALMACEN, JSON.stringify({ ...carrito, items }));
+    localStorage.setItem(claveAlmacen, JSON.stringify({ ...carrito, items }));
   } catch {
     // Con el almacenamiento del navegador desactivado, el carrito sigue disponible en memoria.
   }
 }
 
 export function CarritoProvider({ children }) {
-  const [carrito, setCarrito] = useState(inicializar);
+  const { user, isCliente, verificandoSesion } = useAuth();
+  const cliente = !verificandoSesion && isCliente && (user?._id || user?.id);
+  const claveAlmacen = cliente ? ALMACEN + cliente : null;
+  // La clave reinicia también los borradores y las solicitudes de la cuenta anterior.
+  return (
+    <CarritoDeCuenta key={claveAlmacen || 'visitante'} claveAlmacen={claveAlmacen}>
+      {children}
+    </CarritoDeCuenta>
+  );
+}
+
+function CarritoDeCuenta({ claveAlmacen, children }) {
+  const [carrito, setCarrito] = useState(() => inicializar(claveAlmacen));
+  const vigente = useRef(false);
   const actual = useRef(carrito);
 
   useEffect(() => {
+    if (!claveAlmacen) return;
+    vigente.current = true;
     const sincronizar = (evento) => {
-      if (evento.key !== ALMACEN && evento.key !== null) return;
-      const entrante = leerCarrito(evento.newValue) || carritoVacio();
+      if (evento.key !== claveAlmacen && evento.key !== null) return;
+      const entrante = inicializar(claveAlmacen);
       actual.current = entrante;
       setCarrito(entrante);
     };
     window.addEventListener('storage', sincronizar);
-    return () => window.removeEventListener('storage', sincronizar);
-  }, []);
+    return () => {
+      vigente.current = false;
+      window.removeEventListener('storage', sincronizar);
+    };
+  }, [claveAlmacen]);
 
   function guardar(items) {
+    if (!vigente.current) return;
     const siguiente = { items, claveSolicitud: nuevaClave() };
     actual.current = siguiente;
-    escribirCarrito(siguiente);
+    escribirCarrito(claveAlmacen, siguiente);
     setCarrito(siguiente);
   }
 
   function agregar(producto) {
     const id = String(producto?._id || producto?.idProducto || '');
-    if (!codigoProducto.test(id) || producto.estado === false) return false;
+    if (!vigente.current || !codigoProducto.test(id) || producto.estado === false || producto.estado === 'Agotado') return false;
     const items = actual.current.items;
     const encontrado = items.find((item) => item.idProducto === id);
     if (encontrado?.cantidad >= 99 || (!encontrado && items.length >= 50)) return false;
@@ -124,15 +145,6 @@ export function CarritoProvider({ children }) {
     guardar(actual.current.items.filter((item) => item.idProducto !== id));
   }
 
-  function vincularBoleta(clave, codigo) {
-    if (actual.current.claveSolicitud !== clave) return false;
-    const siguiente = { ...actual.current, codigoBoleta: codigo };
-    actual.current = siguiente;
-    escribirCarrito(siguiente);
-    setCarrito(siguiente);
-    return true;
-  }
-
   function completar(claveEnviada) {
     // Otra pestaña pudo añadir productos mientras se registraba el pedido.
     if (actual.current.claveSolicitud === claveEnviada) guardar([]);
@@ -141,7 +153,7 @@ export function CarritoProvider({ children }) {
   return (
     <CarritoContext.Provider value={{
       ...carrito, cantidadTotal: carrito.items.reduce((total, item) => total + item.cantidad, 0),
-      agregar, cambiarCantidad, actualizarPrecios, eliminar, vincularBoleta, completar,
+      agregar, cambiarCantidad, actualizarPrecios, eliminar, completar,
     }}>
       {children}
     </CarritoContext.Provider>

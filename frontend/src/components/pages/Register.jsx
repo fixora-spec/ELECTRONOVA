@@ -1,8 +1,12 @@
 // Registro de usuarios
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { continuarCompra, descartarIntento } from '../../context/retornoCompra';
 import { useAuth } from '../../hooks/useAuth';
-import { Lock, Mail, User, Eye, EyeOff, ShieldCheck, Zap, HeadphonesIcon, CheckCircle2 } from 'lucide-react';
+import { Lock, Mail, User, Eye, EyeOff, QrCode, Zap, Package, CheckCircle2 } from 'lucide-react';
+import { authService } from '../../services/auth.service';
+import { crearReto } from '../../services/codigoCorreo';
+import CodigoCorreo from '../organisms/CodigoCorreo';
 import logoImg from '../../assets/logo.png';
 import './Login.css';
 
@@ -17,8 +21,13 @@ function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [reto, setReto] = useState(null);
+  const [datos, setDatos] = useState(null);
+  const campoCorreo = useRef(null);
+
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { state } = useLocation();
+  const { register, verificandoSesion } = useAuth();
 
   // Formato y validaciones
   const capitalizarPalabras = (texto) => {
@@ -82,31 +91,42 @@ function Register() {
       return;
     }
 
-    setLoading(true);
+    if (loading || datos || verificandoSesion) return;
+    const formulario = {
+      nombres: capitalizarPalabras(nombres).trim(),
+      apellidos: capitalizarPalabras(apellidos).trim(),
+      correo: correoLimpio, contraseña, confirmarContraseña,
+    };
 
+    setLoading(true);
     try {
-      const nombresFormateados = capitalizarPalabras(nombres).trim();
-      const apellidosFormateados = capitalizarPalabras(apellidos).trim();
-      const nombreCompleto = `${nombresFormateados} ${apellidosFormateados}`.trim();
-      await register({
-        nombres: nombresFormateados,
-        apellidos: apellidosFormateados,
-        firstname: nombresFormateados,
-        lastname: apellidosFormateados,
-        nombre: nombreCompleto,
-        correo,
-        contraseña,
-        rePassword: confirmarContraseña,
-        confirmarContraseña,
-      });
-      navigate('/productos');
+      if (!reto || reto.vence <= Date.now()) {
+        const respuesta = await authService.solicitarRegistro(formulario);
+        setReto(crearReto(formulario.correo, respuesta));
+      }
+      setMostrarPass(false);
+      setMostrarConfirmPass(false);
+      setDatos(formulario);
     } catch (err) {
-      const issueMsg = err.response?.data?.issues?.[0]?.message;
-      setError(issueMsg || err.response?.data?.message || err.message || 'Error al registrar la cuenta. Intente nuevamente.');
+      const respuesta = err.response?.data;
+      setError(respuesta?.message || respuesta?.issues?.[0]?.message || 'No pudimos solicitar el código. Vuelve a intentarlo.');
     } finally {
       setLoading(false);
     }
   };
+
+  function cerrarCodigo(corregir) {
+    setDatos(null);
+    if (corregir) requestAnimationFrame(() => {
+      campoCorreo.current?.focus();
+      campoCorreo.current?.select();
+    });
+  }
+
+  async function confirmarCodigo({ solicitud, pin }) {
+    const resultado = await register({ ...datos, solicitud, pin });
+    continuarCompra(navigate, state, resultado.user);
+  }
 
   return (
     <div className="login-pagina-split">
@@ -115,7 +135,7 @@ function Register() {
         <div className="panel-izq-contenido">
           <h1>Únete a <br /><span className="text-yellow">ELECTRONOVA</span></h1>
           <p className="subtitulo-panel">
-            Crea tu cuenta corporativa o personal para explorar todo nuestro catálogo de productos y soluciones eléctricas.
+            Crea tu cuenta para agregar productos al carrito y seguir tus pedidos.
           </p>
 
           <div className="divisor-amarillo"></div>
@@ -124,24 +144,24 @@ function Register() {
             <div className="caracteristica-item">
               <div className="icono-circulo"><Zap size={20} /></div>
               <div>
-                <h4>Catálogo completo</h4>
-                <p>Acceso a todos los productos y especificaciones técnicas.</p>
+                <h4>Materiales eléctricos</h4>
+                <p>Compara focos, interruptores, tomacorrientes y cables.</p>
               </div>
             </div>
 
             <div className="caracteristica-item">
-              <div className="icono-circulo"><ShieldCheck size={20} /></div>
+              <div className="icono-circulo"><QrCode size={20} /></div>
               <div>
-                <h4>Garantía y confianza</h4>
-                <p>Materiales eléctricos de primeras marcas industriales.</p>
+                <h4>Pago con Yape</h4>
+                <p>Escanea o descarga el QR de tu pedido y reporta la operación.</p>
               </div>
             </div>
 
             <div className="caracteristica-item">
-              <div className="icono-circulo"><HeadphonesIcon size={20} /></div>
+              <div className="icono-circulo"><Package size={20} /></div>
               <div>
-                <h4>Atención personalizada</h4>
-                <p>Contacto directo para cotizaciones y pedidos.</p>
+                <h4>Seguimiento de pedidos</h4>
+                <p>Revisa el estado de tu compra y encuentra tus boletas en Mis pedidos.</p>
               </div>
             </div>
           </div>
@@ -166,78 +186,80 @@ function Register() {
 
             <h2>Crear cuenta nueva</h2>
             <p className="register-header-desc">
-              Completa tus datos personales para registrarte en la plataforma
+              {state?.intento ? 'Al crear tu cuenta, añadiremos el producto a tu carrito.' : 'Completa tus datos para empezar a comprar.'}
             </p>
           </div>
 
-          <div className="login-error-slot">
-            {error && <div className="login-error-msg">{error}</div>}
-          </div>
-
-          <form onSubmit={handleSubmit} className="form-login-split register-form-pro">
+          {/* El código se vincula a los datos exactos del formulario. */}
+          <form onSubmit={handleSubmit} onChange={() => { setReto(null); setError(''); }}
+            className="form-login-split register-form-pro">
             <div className="register-row-grid">
               <div className="input-group-split">
-                <label className="register-label">Nombres <span className="req-dot">*</span></label>
+                <label className="register-label" htmlFor="registro-nombres">Nombres <span className="req-dot">*</span></label>
                 <div className="input-wrapper">
                   <User size={17} className="input-icon-left" />
                   <input
                     type="text"
+                    id="registro-nombres" maxLength={50} autoComplete="given-name"
                     placeholder="Nombres"
                     value={nombres}
                     onChange={(e) => setNombres(capitalizarPalabras(e.target.value))}
                     onBlur={() => setNombres((prev) => capitalizarPalabras(prev).trim())}
-                    required
+                    disabled={loading} required
                   />
                 </div>
               </div>
 
               <div className="input-group-split">
-                <label className="register-label">Apellidos <span className="req-dot">*</span></label>
+                <label className="register-label" htmlFor="registro-apellidos">Apellidos <span className="req-dot">*</span></label>
                 <div className="input-wrapper">
                   <User size={17} className="input-icon-left" />
                   <input
                     type="text"
+                    id="registro-apellidos" maxLength={50} autoComplete="family-name"
                     placeholder="Apellidos"
                     value={apellidos}
                     onChange={(e) => setApellidos(capitalizarPalabras(e.target.value))}
                     onBlur={() => setApellidos((prev) => capitalizarPalabras(prev).trim())}
-                    required
+                    disabled={loading} required
                   />
                 </div>
               </div>
             </div>
 
             <div className="input-group-split">
-              <label className="register-label">Correo electrónico <span className="req-dot">*</span></label>
+              <label className="register-label" htmlFor="registro-correo">Correo electrónico <span className="req-dot">*</span></label>
               <div className="input-wrapper">
                 <Mail size={17} className="input-icon-left" />
                 <input
                   type="email"
+                  id="registro-correo" ref={campoCorreo} maxLength={150} autoComplete="email"
                   placeholder="Correo electrónico"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
-                  required
+                  disabled={loading} required
                 />
               </div>
             </div>
 
             <div className="register-row-grid">
               <div className="input-group-split">
-                <label className="register-label">Contraseña <span className="req-dot">*</span></label>
+                <label className="register-label" htmlFor="registro-clave">Contraseña <span className="req-dot">*</span></label>
                 <div className="input-wrapper">
                   <Lock size={17} className="input-icon-left" />
                   <input
                     type={mostrarPass ? 'text' : 'password'}
+                    id="registro-clave" autoComplete="new-password"
                     placeholder="Contraseña"
                     value={contraseña}
                     onChange={(e) => setContraseña(e.target.value)}
-                    required
+                    disabled={loading} required
                   />
                   <button
                     type="button"
                     className="btn-ver-pass"
                     onClick={() => setMostrarPass(!mostrarPass)}
-                    tabIndex={-1}
+                    aria-label={mostrarPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   >
                     {mostrarPass ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
@@ -245,21 +267,22 @@ function Register() {
               </div>
 
               <div className="input-group-split">
-                <label className="register-label">Confirmar contraseña <span className="req-dot">*</span></label>
+                <label className="register-label" htmlFor="registro-confirmar-clave">Confirmar contraseña <span className="req-dot">*</span></label>
                 <div className="input-wrapper">
                   <Lock size={17} className="input-icon-left" />
                   <input
                     type={mostrarConfirmPass ? 'text' : 'password'}
+                    id="registro-confirmar-clave" autoComplete="new-password"
                     placeholder="Confirmar contraseña"
                     value={confirmarContraseña}
                     onChange={(e) => setConfirmarContraseña(e.target.value)}
-                    required
+                    disabled={loading} required
                   />
                   <button
                     type="button"
                     className="btn-ver-pass"
                     onClick={() => setMostrarConfirmPass(!mostrarConfirmPass)}
-                    tabIndex={-1}
+                    aria-label={mostrarConfirmPass ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'}
                   >
                     {mostrarConfirmPass ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
@@ -288,25 +311,33 @@ function Register() {
               </div>
             </div>
 
-            <button type="submit" className="btn-ingresar-split btn-register-pro" disabled={loading}>
-              {loading ? 'Creando cuenta...' : 'Crear Cuenta'}
+            <p className="register-pista">Para terminar, verifica tu correo con el código de 10 dígitos.</p>
+            {error && <div className="login-error-msg" role="alert">{error}</div>}
+            <button type="submit" className="btn-ingresar-split btn-register-pro" disabled={loading || verificandoSesion}>
+              {loading ? 'Solicitando código…' : 'Crear Cuenta'}
             </button>
 
             <div className="register-login-redirect">
               ¿Ya tienes una cuenta?{' '}
-              <Link to="/login">
+              <Link to="/login" state={state}>
                 Inicia sesión aquí
               </Link>
             </div>
 
             <div className="register-guest-divider">
-              <Link to="/productos" className="register-guest-link">
+              <Link to="/productos" className="register-guest-link" onClick={descartarIntento}>
                 Continuar como invitado
               </Link>
             </div>
           </form>
         </div>
       </div>
+      {datos && (
+        <CodigoCorreo tipo="registro" reto={reto} actualizarReto={setReto} cerrar={cerrarCodigo}
+          solicitar={() => authService.solicitarRegistro(datos)}
+          confirmar={confirmarCodigo}
+        />
+      )}
     </div>
   );
 }

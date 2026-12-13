@@ -1,67 +1,56 @@
-import jwt from "jsonwebtoken";
-import { obtenerSecretoJwt } from "../config/jwt.js";
-import mongoose from "mongoose";
-import { Administrador } from "../models/Administrador.js";
+import { authService, verificarToken } from "../services/auth.service.js";
+import { responderBloqueo } from "../services/cuenta.service.js";
 
-const ROLES_ADMIN = ["ADMIN", "ADMINISTRATOR", "ADMINISTRADOR"];
+const sesionComprobada = Symbol("sesionComprobada");
 
-// Verificación de autenticación JWT
-const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  let token = null;
+export function tokenAccesoDe(req) {
+  const cabecera = req.headers?.authorization;
+  if (cabecera?.startsWith("Bearer ")) return cabecera.slice(7);
+  return req.cookies?.authToken || req.cookies?.accessToken || req.headers?.["x-access-token"];
+}
 
-  if (authHeader?.startsWith("Bearer ")) {
-    token = authHeader.split(" ")[1];
-  } else if (req.cookies?.authToken) {
-    token = req.cookies.authToken;
-  } else if (req.cookies?.accessToken) {
-    token = req.cookies.accessToken;
-  } else if (req.headers?.["x-access-token"]) {
-    token = req.headers["x-access-token"];
+const errorDeSesion = (error, res) => {
+  if (error.code === "CUENTA_BLOQUEADA") return responderBloqueo(error, res);
+  if (error.status === 401) {
+    return res.status(401).json({ message: "Sesión inválida o expirada. Inicia sesión nuevamente." });
   }
+  return res.status(500).json({ message: "No se pudo comprobar la sesión." });
+};
 
-  if (!token) {
-    return res.status(401).json({ message: "No autorizado. Token no proporcionado o formato inválido." });
-  }
-
+// Se comprueba también en /auth/me y en las rutas administrativas existentes.
+// Al encadenar explícitamente sesionVigente se usa el resultado de la misma petición.
+export function authMiddleware(req, res, next) {
   try {
-    const decoded = jwt.verify(token, obtenerSecretoJwt());
-    req.admin = decoded;
-    req.user = decoded;
-    return next();
+    req.auth = verificarToken(tokenAccesoDe(req), "access");
   } catch (error) {
-    if (error.name === "TokenExpiredError" || error.name === "JsonWebTokenError") {
-      return res.status(401).json({ message: "No autorizado. Token inválido o expirado." });
-    }
-    return res.status(500).json({ message: "Error desconocido", error: error.message });
+    return errorDeSesion(error, res);
   }
-};
+  return sesionVigente(req, res, next);
+}
 
-// Verificación de rol de administrador
-const adminMiddleware = (req, res, next) => {
+export async function sesionVigente(req, res, next) {
+  if (req[sesionComprobada]) return next();
+  if (!req.auth) return res.status(401).json({ message: "Inicia sesión para continuar." });
   try {
-    const rol = (req.user?.rol || req.admin?.rol || "").toUpperCase();
-    if (!ROLES_ADMIN.includes(rol)) {
-      return res.status(403).json({ message: "Acceso denegado. Se requieren permisos de administrador." });
-    }
-    return next();
+    const perfil = await authService.verificarSesion(req.auth);
+    req.user = {
+      ...perfil,
+      id: String(perfil._id),
+      nombre: [perfil.nombres, perfil.apellidos].filter(Boolean).join(" ").trim() || perfil.correo,
+    };
+    req.admin = perfil.rol === "ADMINISTRATOR" ? req.user : null;
+    req[sesionComprobada] = true;
   } catch (error) {
-    return res.status(500).json({ message: "Error desconocido", error: error.message });
+    return errorDeSesion(error, res);
   }
-};
+  return next();
+}
 
-// Resolución de ID de administrador
-const resolverIdAdministrador = async (req) => {
-  const id =
-    req.admin?.id ||
-    req.admin?._id ||
-    req.user?.id ||
-    req.user?._id ||
-    (mongoose.Types.ObjectId.isValid(req.body?.idAdministrador) ? req.body.idAdministrador : null);
+export function adminMiddleware(req, res, next) {
+  if (!req[sesionComprobada] || !req.admin) {
+    return res.status(403).json({ message: "Acceso denegado. Se requieren permisos de administrador." });
+  }
+  return next();
+}
 
-  if (id) return id;
-  const primerAdmin = await Administrador.findOne().select("_id");
-  return primerAdmin?._id;
-};
-
-export { authMiddleware, adminMiddleware, resolverIdAdministrador };
+export const resolverIdAdministrador = (req) => req[sesionComprobada] ? req.admin?.id : undefined;

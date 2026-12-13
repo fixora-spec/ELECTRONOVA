@@ -2,6 +2,7 @@
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { telefonoVisible, useWhatsApp } from '../../context/WhatsAppContext';
+import { correoTienda } from '../../config/contacto';
 import logoImg from '../../assets/logo.png';
 import './PieDePagina.css';
 
@@ -30,7 +31,7 @@ const PieDePagina = () => {
             </div>
           </Link>
           <p className="pie-descripcion">
-            Tu tienda de confianza en productos eléctricos. Calidad, variedad y el mejor servicio para tus proyectos.
+            Focos, interruptores, tomacorrientes y materiales eléctricos para tu hogar o negocio.
           </p>
           <div className="pie-redes">
             <span className="red-icono">f</span>
@@ -70,7 +71,7 @@ const PieDePagina = () => {
             )}
             <li>
               <Mail size={18} />
-              <span>ventas@electronova.com</span>
+              <a href={'mailto:' + correoTienda}>{correoTienda}</a>
             </li>
             <li>
               <Clock size={18} />

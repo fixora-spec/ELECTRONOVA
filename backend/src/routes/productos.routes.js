@@ -23,7 +23,7 @@ productosRoutes.post(
   "/",
   authMiddleware,
   adminMiddleware,
-  uploadMiddleware.array("imagenes", 5),
+  uploadMiddleware.array("imagenes", 3),
   createProducto
 );
 
@@ -31,7 +31,7 @@ productosRoutes.put(
   "/:id",
   authMiddleware,
   adminMiddleware,
-  uploadMiddleware.array("imagenes", 5),
+  uploadMiddleware.array("imagenes", 3),
   updateProducto
 );
 

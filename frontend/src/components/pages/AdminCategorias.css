@@ -391,3 +391,116 @@
     width: 100%;
   }
 }
+
+/* El panel puede mostrar u ocultar la barra lateral en la misma pantalla. */
+.admin-modulo { min-width: 0; }
+.admin-modulo .admin-buscador input { min-width: 0; font: inherit; font-size: 1rem; }
+.admin-modulo .admin-buscador { min-height: 44px; }
+.admin-modulo .tabla-contenedor { container-type: inline-size; }
+.admin-modulo .tabla-admin :is(td, th) { padding: .85rem .95rem; overflow-wrap: anywhere; }
+.admin-modulo .tabla-admin td:nth-last-child(4) { white-space: nowrap; }
+.admin-modulo .tabla-admin th { font-size: .75rem; background: #f2f6fa; color: #38516d; }
+.admin-modulo .tabla-admin .fw-bold { color: var(--primary-blue); }
+.admin-modulo .btn-accion { width: 40px; height: 40px; border-radius: 9px; }
+.admin-imagen-producto { display: block; width: 54px; height: 54px; object-fit: contain; border-radius: 6px; }
+.admin-etiqueta-destacado { display: none; }
+.admin-modulo .badge-estado {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: .5rem .75rem;
+  min-height: 38px;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-modulo .badge-estado.activo { background: #e6f4ea; color: #137333; }
+.admin-modulo .badge-estado.inactivo { background: #fce8e6; color: #ad2925; }
+
+@container (max-width: 850px) {
+  .admin-modulo .tabla-admin-productos { display: block; }
+  .tabla-admin-productos thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .tabla-admin-productos tbody { display: grid; }
+  .tabla-admin-productos tr {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    grid-template-areas: "foto nombre nombre" "foto categoria categoria" "precio precio destacado" "estado estado acciones";
+    align-items: center;
+    padding: 16px;
+    gap: 6px 10px;
+    border-bottom: 1px solid #dce6f0;
+  }
+  .admin-modulo .tabla-admin-productos td { padding: 0; border: none; min-width: 0; }
+  .tabla-admin-productos td:nth-child(1) { grid-area: foto; }
+  .tabla-admin-productos td:nth-child(2) { grid-area: nombre; align-self: end; }
+  .tabla-admin-productos td:nth-child(3) { grid-area: categoria; align-self: start; font-size: .85rem; }
+  .tabla-admin-productos td:nth-child(4) { grid-area: precio; font-weight: 700; }
+  .tabla-admin-productos td:nth-child(5) { grid-area: destacado; font-size: .83rem; }
+  .admin-etiqueta-destacado { display: inline; }
+  .tabla-admin-productos td:nth-child(6) { grid-area: estado; }
+  .tabla-admin-productos td:nth-child(7) { grid-area: acciones; justify-self: end; }
+  .admin-modulo .tabla-admin-productos td.texto-centrado { grid-column: 1 / -1; }
+}
+
+@container (max-width: 540px) {
+  .admin-modulo .tabla-admin-categorias { display: block; }
+  .tabla-admin-categorias thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .tabla-admin-categorias tbody { display: block; }
+  .tabla-admin-categorias tr { display: grid; gap: 8px; padding: 16px; border-bottom: 1px solid #dce6f0; }
+  .admin-modulo .tabla-admin-categorias td { padding: 0; border: none; }
+  .tabla-admin-categorias td:nth-child(2) { font-size: .92rem; line-height: 1.4; }
+  .tabla-admin-categorias td:last-child { justify-self: end; }
+  .admin-modulo .btn-accion { width: 44px; height: 44px; }
+  .admin-modulo .badge-estado { min-height: 42px; }
+  .admin-modulo .tabla-admin .texto-centrado { justify-self: center; padding: 14px !important; }
+}
+
+.admin-modulo .modal-contenido {
+  border-radius: 16px;
+  max-height: 94dvh;
+  min-width: 0;
+}
+.modal-contenido-producto { max-width: 820px; width: 95%; }
+.admin-modulo .modal-cabecera { gap: 12px; padding: 14px 22px; }
+.admin-modulo .btn-cerrar-modal { width: 42px; height: 42px; flex: none; color: var(--primary-blue); }
+.admin-modulo .modal-formulario { padding: 16px 20px; min-height: 0; }
+.formulario-admin-producto { display: flex; flex-direction: column; }
+.formulario-admin-producto .modal-acciones { margin: 0; padding-top: 14px; }
+.admin-productos-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 4px 4px;
+}
+.admin-productos-grid .form-grupo { margin-bottom: 14px; }
+.admin-productos-grid .form-grupo :is(select, input, textarea) { min-width: 0; }
+.admin-productos-grid .form-grupo textarea { resize: vertical; }
+.admin-precio-categoria, .admin-opciones-producto {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.admin-opciones-producto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-opciones-producto input { min-height: 18px; min-width: 18px; }
+.admin-productos-grid .custom-file-upload { flex-wrap: wrap; gap: 8px; }
+.admin-productos-grid label.btn-file-upload { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 768px) {
+  .admin-modulo .modal-contenido { margin: 8px; width: calc(100% - 16px); max-width: 100%; }
+  .admin-modulo .modal-cabecera { padding: 8px 14px; }
+  .admin-modulo .modal-formulario { padding: 12px; }
+  .admin-productos-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .admin-modulo .modal-acciones { flex-direction: row; gap: 8px; }
+  .admin-modulo .modal-acciones button { padding: 8px; font-size: .89rem; width: auto; min-height: 44px; }
+  .admin-modulo .modal-acciones .btn-primario { flex: 1; }
+}
+
+@media (max-width: 480px) {
+  .admin-precio-categoria, .admin-opciones-producto { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .admin-opciones-producto label { margin-bottom: 0; }
+}

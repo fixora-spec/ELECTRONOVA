@@ -8,3 +8,7 @@ yarn-error.log*
 pnpm-debug.log*
 .vscode/
 .idea/
+backend/privado/
+/frontend/public/catalogo/
+/Oportunidades_ELECTRONOVA.png
+*.zip

@@ -69,7 +69,7 @@
   color: var(--text-dark);
   text-decoration: none;
   padding: 8px 0;
-  transition: 0.3s;
+  transition: color .25s, background-color .25s;
 }
 
 .navegacion-principal a:hover {
@@ -79,6 +79,21 @@
 .navegacion-principal a.active {
   color: var(--primary-blue);
   font-weight: 700;
+}
+
+.encabezado .enlace-pedidos.con-avisos { font-weight: 700; }
+.encabezado .enlace-pedidos .avisos-pedidos { margin-left: auto; }
+.encabezado .btn-icono {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.encabezado .btn-icono .avisos-pedidos {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  box-shadow: 0 0 0 2px white;
 }
 
 .navegacion-principal a.active::after {
@@ -119,7 +134,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
   font-weight: 600;
-  transition: 0.3s;
+  transition: color .25s, background-color .25s;
 }
 
 .btn-login-header:hover {
@@ -167,7 +182,7 @@
     padding: 25px;
     gap: 1.2rem;
     box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
-    transition: 0.35s ease;
+    transition: left .28s ease;
     z-index: 500;
   }
 
@@ -505,7 +520,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1260px) {
   .encabezado-carrito-texto {
     display: none;
   }
@@ -515,4 +530,142 @@
     top: 0;
     right: -3px;
   }
+}
+
+/* Reservar espacio para el historial y los nombres de cliente largos. */
+@media (min-width: 993px) {
+  .encabezado-contenedor .navegacion-principal a { white-space: nowrap; }
+  .encabezado .usuario-nombre { max-width: 95px; }
+}
+
+@media (min-width: 993px) and (max-width: 1460px) {
+  .encabezado { padding-inline: 2.5%; }
+  .encabezado-acciones { gap: 1.1rem; }
+  .navegacion-principal { gap: 1rem; }
+  .navegacion-principal a { font-size: .9rem; gap: 6px; }
+  .encabezado .usuario-saludo { display: none; }
+}
+
+@media (min-width: 993px) and (max-width: 1130px) {
+  .navegacion-principal > a > svg { display: none; }
+  .encabezado .usuario-textos { display: none; }
+}
+
+@media (max-width: 992px) {
+  body:has(.encabezado .navegacion-principal.abierto) { overflow: hidden; }
+  .encabezado-contenedor { height: 52px; }
+  .encabezado .acciones-iconos { gap: .6rem; }
+  .encabezado .navegacion-principal {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    height: 100dvh;
+    padding: max(1.2rem, env(safe-area-inset-top)) 1.1rem max(1.2rem, env(safe-area-inset-bottom));
+    gap: .35rem;
+    visibility: hidden;
+  }
+  .encabezado .navegacion-principal.abierto { visibility: visible; }
+  .encabezado .navegacion-principal > * { flex-shrink: 0; }
+  .encabezado .navegacion-principal > a { min-height: 46px; padding: .65rem .8rem; }
+  .encabezado .navegacion-principal > a:hover:not(.active) { color: white; }
+  .encabezado .menu-header-mobile { padding-bottom: 1rem; margin-bottom: .6rem; }
+  .encabezado .menu-close { flex-shrink: 0; width: 44px; height: 44px; }
+  .encabezado .menu-logo { font-size: .95rem; gap: .35rem; }
+  .encabezado .menu-logo img { width: 34px; height: 38px; }
+  .encabezado .menu-admin-mobile { padding-top: 1rem; }
+  .encabezado .usuario-mobile-botones { flex-wrap: wrap; }
+  .encabezado .usuario-mobile-botones .btn-panel-mobile {
+    color: var(--primary-blue);
+    background: var(--accent-yellow);
+    justify-content: center;
+    font-size: .92rem;
+    padding: .7rem;
+  }
+  .encabezado .usuario-mobile-botones .btn-salir-mobile { width: auto; flex: 1; }
+  .encabezado .usuario-mobile-info > div:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .encabezado { padding-inline: 3%; }
+  .encabezado-logo { gap: .3rem; }
+  .encabezado .acciones-iconos { gap: .1rem; }
+  .encabezado .logo-icono { width: 34px; height: 40px; }
+  .encabezado .logo-electronova { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .encabezado .navegacion-principal, .encabezado .navegacion-principal a { transition: none; }
+}
+
+/* El acceso al perfil es independiente del botón de cierre de sesión. */
+.encabezado .perfil-acciones,
+.encabezado .perfil-abrir,
+.encabezado .perfil-abrir-movil {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.encabezado .perfil-abrir,
+.encabezado .perfil-abrir-movil {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.encabezado .perfil-abrir {
+  border: 1px solid #cfddf0;
+  border-radius: 40px;
+  padding: 5px 12px 5px 6px;
+  background: #f5f9ff;
+}
+.encabezado .perfil-abrir:hover { border-color: #9bb7dc; background: #eaf2fe; }
+.encabezado .perfil-acciones .btn-salir-header { min-height: 42px; }
+.encabezado .perfil-abrir:focus-visible,
+.encabezado .perfil-abrir-movil:focus-visible,
+.encabezado .perfil-acciones .btn-salir-header:focus-visible {
+  outline: 3px solid #e6ac08;
+  outline-offset: 2px;
+}
+.encabezado .usuario-avatar-circulo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.encabezado .perfil-abrir-movil {
+  width: 100%;
+  text-align: left;
+  color: white;
+  border: none;
+  background: none;
+  border-radius: 6px;
+}
+.encabezado .perfil-datos-movil { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.encabezado .perfil-enlace-movil { display: block; margin-top: 3px; color: #ffda5a; font-size: .85rem; font-weight: 600; }
+.encabezado .perfil-aviso {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 4px;
+  border-radius: 22px;
+  background: #bb173d;
+  color: #fff;
+  font-size: .76rem;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .encabezado .perfil-aviso { animation: avisar-pedido .8s ease-in-out 3; }
+}
+@media (min-width: 993px) and (max-width: 1200px) {
+  .encabezado .perfil-abrir { padding-inline: 6px; }
+  .encabezado .acciones-iconos { gap: .4rem; }
+  .encabezado .usuario-nombre { max-width: 65px; }
+}
+
+.encabezado .perfil-aviso.consulta-aviso { background: #006e79; color: white; }
+@media (min-width: 1131px) and (max-width: 1240px) {
+  .navegacion-principal:has(.consulta-aviso) { gap: .7rem; }
 }

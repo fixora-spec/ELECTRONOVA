@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 
 // Configuración
-dotenv.config();
+dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)), quiet: true });
 const dbURI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/electronova";
 
 // Conexión a MongoDB

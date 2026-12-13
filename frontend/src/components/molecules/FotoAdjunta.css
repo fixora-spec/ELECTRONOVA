@@ -1,0 +1,28 @@
+.foto-adjunta {
+  display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); min-width: 0;
+  color: #0a2e55; font-size: .9rem; line-height: 1.4;
+}
+.foto-adjunta input[hidden] { display: none; }
+.fa-limite { color: #455f7c; font-size: .81rem; margin-top: -5px; font-weight: 400; }
+.fa-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.foto-adjunta .fa-botones button, .fa-vista button.fa-abrir {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
+  padding: 9px 12px; border-radius: 11px; font: inherit; font-size: .84rem; font-weight: 650;
+  color: #0b477e; background: white; border: 1px solid #bdcfe2; cursor: pointer;
+}
+.foto-adjunta .fa-botones button:hover, .fa-vista button.fa-abrir:hover { background: #ecf5ff; border-color: #85a4c6; }
+.foto-adjunta .fa-botones button:disabled { cursor: wait; opacity: .65; }
+.foto-adjunta .fa-botones .fa-quitar, .foto-adjunta .fa-error { color: #aa243c; }
+.foto-adjunta .fa-error { font-weight: 500; font-size: .86rem; }
+.foto-adjunta .fa-botones .fa-camara { display: none; }
+@media (any-pointer: coarse), (max-width: 760px) {
+  .foto-adjunta .fa-botones .fa-camara { display: inline-flex; }
+}
+.fa-vista { min-width: 0; max-width: 100%; }
+.fa-vista button.fa-abrir {
+  display: grid; grid-template-columns: 58px minmax(0,1fr) 20px; gap: 12px;
+  text-align: left; width: 100%; max-width: 410px; padding: 8px 12px 8px 8px;
+  overflow-wrap: anywhere; line-height: 1.4;
+}
+.fa-vista .fa-abrir img { display: block; width: 58px; height: 58px; border-radius: 7px; object-fit: cover; }
+.fa-vista .fa-abrir small { display: block; font-size: .8rem; color: #405a75; font-weight: 400; }

@@ -10,13 +10,14 @@
 .login-panel-izquierdo {
   flex: 1;
   background-color: #0d284a;
-  background-image: linear-gradient(135deg, rgba(13, 40, 74, 0.92) 0%, rgba(10, 31, 58, 0.82) 100%), url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=2070&auto=format&fit=crop');
+  background-image: linear-gradient(135deg, rgba(13, 40, 74, 0.92) 0%, rgba(10, 31, 58, 0.82) 100%), url('../../assets/img-inicio.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: scroll;
   color: white;
-  padding: 3.5rem 4rem;
+  padding: 3.5rem clamp(2rem, 4.5vw, 4rem);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -33,7 +34,7 @@
 }
 
 .panel-izq-contenido h1 {
-  font-size: 2.75rem;
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
   font-weight: 700;
   line-height: 1.18;
   margin-bottom: 0.85rem;
@@ -109,6 +110,7 @@
 /* Panel derecho */
 .login-panel-derecho {
   flex: 1;
+  min-width: 0;
   background-color: #f4f6f9;
   display: flex;
   align-items: center;
@@ -190,6 +192,7 @@
 }
 
 .input-group-split input {
+  min-width: 0;
   width: 100%;
   padding: 0.9rem 1rem 0.9rem 2.8rem;
   border: 1px solid #e0e0e0;
@@ -208,7 +211,10 @@
 
 .btn-ver-pass {
   position: absolute;
-  right: 14px;
+  right: 2px;
+  width: 44px;
+  height: 42px;
+  border-radius: 8px;
   background: transparent;
   border: none;
   color: #666;
@@ -219,7 +225,17 @@
   padding: 0;
 }
 
+.btn-ver-pass:focus-visible {
+  outline: 2px solid #155aa3;
+  outline-offset: -3px;
+}
+
+.input-group-split .input-wrapper:has(.btn-ver-pass) input { padding-right: 2.9rem; }
+.input-group-split input::-ms-reveal { display: none; }
+
 .form-options {
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -235,6 +251,7 @@
   cursor: pointer;
 }
 
+.checkbox-container input { width: 18px; height: 18px; accent-color: var(--primary-blue); }
 .link-olvido {
   color: var(--primary-blue);
   text-decoration: none;
@@ -276,54 +293,6 @@
   margin-top: 2.5rem;
   font-size: 0.85rem;
   color: #888;
-}
-
-/* Responsive Login */
-@media (max-width: 992px) {
-  .login-pagina-split {
-    flex-direction: column;
-  }
-
-  .login-panel-izquierdo {
-    padding: 3rem 2rem;
-    align-items: center;
-    text-align: center;
-    position: relative;
-    height: auto;
-    min-height: auto;
-    background-attachment: scroll;
-  }
-
-  .caracteristica-item {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 0.5rem;
-  }
-
-  .divisor-amarillo {
-    margin: 0 auto 2rem auto;
-  }
-
-  .slogan-inferior {
-    display: none;
-  }
-}
-
-@media (max-width: 576px) {
-  .login-panel-derecho {
-    padding: 1rem;
-  }
-
-  .login-caja-blanca {
-    padding: 2rem 1.5rem;
-  }
-
-  .form-options {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: flex-start;
-  }
 }
 
 /* Contenedor de registro */
@@ -391,8 +360,12 @@
   margin: 0;
 }
 
-.login-error-slot {
-  min-height: 0;
+.register-pista {
+  text-align: center;
+  font-size: .84rem;
+  color: #405d7c;
+  line-height: 1.45;
+  text-wrap: balance;
 }
 
 .register-card-pro .login-error-msg {
@@ -408,7 +381,7 @@
 
 .register-row-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.95rem;
 }
 
@@ -436,7 +409,7 @@
 }
 
 .register-form-pro .input-group-split input::placeholder {
-  color: #94a3b8;
+  color: #62738b;
 }
 
 .register-form-pro .input-group-split input:hover {
@@ -461,8 +434,8 @@
 }
 
 .password-criteria-box {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.4rem 0.6rem;
@@ -485,11 +458,11 @@
 }
 
 .criteria-item.valid {
-  color: #16a34a;
+  color: #14743a;
 }
 
 .criteria-item.invalid {
-  color: #dc2626;
+  color: #ba2424;
 }
 
 .btn-register-pro {
@@ -553,13 +526,46 @@
   background-color: #f1f5f9;
 }
 
-@media (max-width: 640px) {
-  .register-card-pro {
-    padding: 2rem 1.35rem;
+/* En pantallas estrechas, el formulario queda visible desde el inicio. */
+@media (max-width: 992px) {
+  .login-pagina-split {
+    min-height: calc(100svh - var(--header-height, 72px));
   }
+  .login-panel-izquierdo { display: none; }
+  .login-panel-derecho { padding: 1.5rem; }
+  .login-header-form { margin-bottom: 1.5rem; }
+  .register-header-pro { margin-bottom: 1.15rem; }
+  .register-form-pro .input-group-split input { font-size: 1rem; }
+}
 
-  .register-row-grid {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
+@media (max-width: 640px) {
+  .login-panel-derecho { padding: 1.2rem clamp(.68rem, 3.5vw, 1.25rem); }
+  .login-caja-blanca { padding: 1.65rem clamp(1rem, 5vw, 1.65rem); }
+  .logo-electronova-form, .register-brand-badge {
+    font-size: clamp(1.15rem, 5.8vw, 1.4rem);
   }
+  .login-header-form h2 { font-size: 1.55rem; }
+  .login-header-form p, .login-error-msg { line-height: 1.45; overflow-wrap: anywhere; }
+  .logo-slogan-form { margin-bottom: 1.25rem; }
+  .register-row-grid { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .register-form-pro, .form-login-split { gap: .85rem; }
+  .register-form-pro .input-group-split input:not(:has(+ .btn-ver-pass)) { padding-right: .75rem; }
+  .form-options {
+    gap: .2rem .6rem;
+    font-size: .86rem;
+    margin-top: 0;
+  }
+  .checkbox-container, .link-olvido {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+  .btn-ingresar-split { margin-top: .25rem; }
+  .password-criteria-box {
+    gap: .4rem 1rem;
+    justify-content: flex-start;
+  }
+  .criteria-item { font-size: .8rem; }
+  .register-guest-link { padding-inline: .25rem; min-height: 42px; }
+  .register-login-redirect { margin-top: 0; }
 }

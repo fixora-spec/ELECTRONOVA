@@ -8,9 +8,14 @@
     "dev:frontend": "npm run dev --prefix frontend",
     "start": "npm start --prefix backend",
     "admin:local": "node backend/src/scripts/admin-local.js",
-    "seed": "npm run seed --prefix backend",
     "clear": "npm run clear --prefix backend",
-    "install": "npm install --prefix backend && npm install --prefix frontend"
+    "install": "npm install --prefix backend && npm install --prefix frontend",
+    "preparar:local": "npm run admin:local",
+    "probar:local": "npm run preparar:local && npm run dev:local",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "dev:local": "concurrently --kill-others-on-fail \"npm run dev:local --prefix backend\" \"npm run dev:local --prefix frontend\"",
+    "correo:verificar": "node backend/src/scripts/comprobar-correo.js"
   },
   "keywords": [
     "electronova",

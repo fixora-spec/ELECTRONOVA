@@ -1,0 +1,113 @@
+.dc-cuenta {
+  container-type: inline-size;
+  min-width: 0;
+  margin-top: .8rem;
+  line-height: 1.45;
+  font-size: .9rem;
+  color: #102f50;
+  overflow-wrap: anywhere;
+}
+.dc-cuenta button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border: 1px solid #c6d5e3;
+  border-radius: .6rem;
+  padding: .55rem .85rem;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  color: #12385d;
+  background: #fff;
+}
+.dc-cuenta button:enabled:hover { background: #f1f7ff; }
+.dc-cuenta button:disabled { opacity: .55; cursor: not-allowed; }
+.dc-cuenta :is(button, input):focus-visible { outline: 3px solid #2671ad; outline-offset: 2px; }
+.dc-cuenta button.dc-abrir { color: #066358; background: #edfaf7; border-color: #97d6c8; }
+.dc-cuenta button.dc-abrir:enabled:hover { background: #daf5ee; border-color: #329789; }
+.dc-cuenta .dc-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .95rem;
+  padding: 1rem;
+  background: #f2f7fc;
+  border-radius: .85rem;
+  text-align: left;
+}
+.dc-cuenta .dc-form p { margin: 0; color: #415c74; }
+.dc-cuenta .dc-form p[role=alert] { color: #95233b; font-weight: 600; }
+.dc-cuenta .dc-form fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
+.dc-cuenta .dc-form legend { padding: 0; margin: 0 0 .55rem; font-weight: 650; }
+.dc-cuenta .dc-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.dc-cuenta .dc-opcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  padding: .65rem .3rem;
+  border-radius: .7rem;
+  background: white;
+  border: 1px solid #b9cddd;
+  cursor: pointer;
+}
+.dc-cuenta .dc-opcion:hover { border-color: #499888; }
+.dc-cuenta .dc-opcion.dc-elegida {
+  border-color: #067064;
+  box-shadow: inset 0 0 0 1px #067064;
+  background: #e4f8f1;
+  color: #035c52;
+}
+.dc-cuenta .dc-opcion strong { font-size: 1.25rem; line-height: 1.2; }
+.dc-cuenta .dc-opcion span { font-size: .82rem; font-weight: 600; }
+.dc-cuenta .dc-form :is(input[type=radio], input[type=checkbox]) {
+  flex: none;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #066c5e;
+  cursor: pointer;
+}
+.dc-cuenta .dc-form .dc-confirmar { display: flex; gap: .65rem; align-items: flex-start; cursor: pointer; }
+.dc-cuenta .dc-form .dc-confirmar input { margin-top: .1rem; }
+.dc-cuenta .dc-clave label { font-weight: 650; }
+.dc-cuenta .dc-clave > div { position: relative; margin-top: .35rem; }
+.dc-cuenta .dc-clave input[name=password] {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: .55rem 3.25rem .55rem .75rem;
+  border-radius: .55rem;
+  border: 1px solid #bdcbdc;
+  font: inherit;
+  color: inherit;
+  background: white;
+}
+.dc-cuenta .dc-clave input::-ms-reveal { display: none; }
+.dc-cuenta .dc-clave .dc-ojo {
+  position: absolute;
+  top: 50%;
+  right: 1px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline-offset: -4px;
+}
+.dc-cuenta .dc-acciones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.dc-cuenta button.dc-enviar { background: #09655d; color: white; border-color: #09655d; }
+.dc-cuenta button.dc-enviar:enabled:hover { background: #064d47; border-color: #064d47; }
+@container (max-width: 24rem) {
+  .dc-cuenta .dc-form { padding: .8rem; }
+  .dc-cuenta .dc-opciones { gap: .35rem; }
+  .dc-cuenta .dc-opcion { gap: .35rem; }
+  .dc-cuenta .dc-opcion span { flex-basis: 100%; text-align: center; }
+  .dc-cuenta .dc-clave input[name=password] { font-size: 1rem; }
+  .dc-cuenta .dc-acciones button, .dc-cuenta button.dc-abrir { width: 100%; }
+}

@@ -1,0 +1,21 @@
+.ap-clave { display: grid; grid-template-columns: minmax(0,1fr); gap: .35rem; }
+.ap-clave .ap-clave-control { position: relative; }
+.ap-clave .ap-clave-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #bdcbdc;
+  border-radius: .5rem;
+  padding: .58rem 3.25rem .58rem .75rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+.ap-clave .ap-clave-control input::-ms-reveal { display: none; }
+.ap-clave .ap-ojo {
+  position: absolute; top: 50%; right: 1px; transform: translateY(-50%);
+  display: grid; place-items: center; cursor: pointer; border-radius: .5rem;
+  width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #335575;
+}
+.ap-clave .ap-ojo:focus-visible { outline-offset: -4px; }

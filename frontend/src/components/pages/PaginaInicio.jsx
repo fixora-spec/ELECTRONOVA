@@ -14,19 +14,22 @@ function PaginaInicio() {
 
   // Carga de productos destacados
   useEffect(() => {
+    let activo = true;
     const cargarDestacados = async () => {
       try {
-        const data = await productosService.getAll();
-        const activos = Array.isArray(data) ? data.filter((p) => p.estado !== false) : [];
-        const destacados = activos.filter((p) => p.productoDestacado).slice(0, 5);
-        setProductosDestacados(destacados.length > 0 ? destacados : activos.slice(0, 5));
+        // Consultar solo las seis fichas visibles en la portada.
+        const opciones = { limit: 6, soloActivos: true };
+        let filas = await productosService.getAll({ ...opciones, soloDestacados: true });
+        if (activo && !filas.length) filas = await productosService.getAll(opciones);
+        if (activo) setProductosDestacados(filas);
       } catch (error) {
         console.error('Error cargando productos destacados:', error);
       } finally {
-        setLoading(false);
+        if (activo) setLoading(false);
       }
     };
     cargarDestacados();
+    return () => { activo = false; };
   }, []);
 
   const abrirDetalleProducto = async (prod) => {
@@ -49,7 +52,7 @@ function PaginaInicio() {
         <section className="seccion-destacados">
           <div className="seccion-cabecera">
             <h2>Productos destacados</h2>
-            <Link to="/productos" className="enlace-ver-todos">Ver todos los productos </Link>
+            <Link to="/productos" className="enlace-ver-todos">Ver todos</Link>
           </div>
 
           {loading ? (

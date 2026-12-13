@@ -1,0 +1,185 @@
+body:has(.pc-perfil[open], .pc-bloqueo[open]) { overflow: hidden; }
+.pc-perfil,
+.pc-bloqueo {
+  --pc-azul: #092e5b;
+  --pc-texto: #4b6482;
+  --pc-borde: #dce6f2;
+  --pc-pad: clamp(14px, 4vw, 24px);
+  width: min(530px, calc(100vw - 28px));
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--pc-azul);
+  box-shadow: 0 20px 56px rgb(4 29 62 / 22%);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-size: .925rem;
+  line-height: 1.5;
+}
+.pc-perfil::backdrop,
+.pc-bloqueo::backdrop { background: rgb(2 23 49 / 64%); backdrop-filter: blur(4px); }
+.pc-perfil button { cursor: pointer; color: inherit; font: inherit; }
+.pc-perfil button:disabled { cursor: default; }
+.pc-perfil :is(button, input, a):focus-visible,
+.pc-bloqueo a:focus-visible { outline: 3px solid #1479db; outline-offset: 3px; }
+.pc-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--pc-pad);
+  background: #fff;
+  border-bottom: 1px solid var(--pc-borde);
+}
+.pc-cabecera h2 { font-size: 1.23rem; letter-spacing: -.025em; }
+.pc-cabecera button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--pc-borde);
+  background: #fff;
+}
+.pc-cabecera button:hover { background: #f0f6fd; }
+.pc-carga { text-align: center; padding: 32px var(--pc-pad); }
+.pc-carga button { margin-top: .7rem; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+.pc-estado { padding: var(--pc-pad) var(--pc-pad) 0; }
+.pc-resumen {
+  background: radial-gradient(ellipse at 10% 20%, #124b72, transparent 70%), #092851;
+  color: white;
+  border-radius: 15px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: clamp(84px, 24vw, 115px) 1fr;
+  gap: clamp(12px, 4vw, 22px);
+  padding: 15px clamp(12px, 4vw, 22px);
+}
+.pc-resumen h3 {
+  color: #6bf2da;
+  font-weight: 700;
+  font-size: .74rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.pc-resumen strong {
+  display: block;
+  font-size: clamp(1rem, 4.2vw, 1.17rem);
+  font-weight: 720;
+  letter-spacing: -.02em;
+  margin-block: .24rem;
+  line-height: 1.25;
+}
+.pc-resumen p { color: #deedff; font-size: .86rem; }
+.pc-faltas {
+  margin-top: .8rem;
+  background: #fff6f5;
+  border: 1px solid #f3cdcb;
+  padding: 13px 16px;
+  border-radius: 12px;
+}
+.pc-faltas h3, .pc-faltas a, .pc-faltas li > div, .pc-exito,
+.pc-guardar button, .pc-bloqueo a { display: flex; align-items: center; gap: .38rem; }
+.pc-faltas h3 { color: #a11b32; font-size: .96rem; }
+.pc-faltas li { margin-top: 8px; }
+.pc-faltas li + li { border-top: 1px solid #f3cdcb; padding-top: 8px; }
+.pc-faltas li > div { flex-wrap: wrap; justify-content: space-between; }
+.pc-faltas a { font-size: .875rem; font-weight: 700; color: #0d5489; text-decoration: underline; text-underline-offset: 2px; }
+.pc-faltas time { font-size: .78rem; color: var(--pc-texto); }
+.pc-faltas p { margin-top: .28rem; }
+.pc-campos { padding: 20px var(--pc-pad); display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.pc-identidad { display: flex; gap: .85rem; align-items: center; }
+.pc-identidad > div { min-width: 0; }
+.pc-form .fa-abrir img { border-radius: 50%; }
+.pc-identidad h3 { font-size: 1rem; }
+.pc-correo { display: flex; align-items: center; gap: .35rem; color: var(--pc-texto); font-size: .91rem; }
+.pc-correo svg { flex-shrink: 0; }
+.pc-identidad small { display: block; margin-top: 2px; color: var(--pc-texto); font-size: .8rem; }
+.pc-control { display: grid; gap: 6px; font-weight: 650; font-size: .89rem; }
+.pc-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .56rem .74rem;
+  border: 1px solid #b6cbe5;
+  color: inherit;
+  background: white;
+  border-radius: 9px;
+  font-weight: 400; line-height: 1.35;
+  font-family: inherit;
+  font-size: 1rem;
+}
+.pc-guardar {
+  background: #fff;
+  border-top: 1px solid var(--pc-borde);
+  padding: 14px var(--pc-pad);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.pc-guardar button,
+.pc-bloqueo a {
+  min-height: 44px;
+  border: none;
+  background: var(--pc-azul);
+  color: #fff;
+  font-weight: 650;
+  font-size: .9rem;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 10px 17px;
+  border-radius: 10px;
+}
+.pc-guardar button:hover:not(:disabled), .pc-bloqueo a:hover { background: #12497e; }
+.pc-guardar button:disabled { color: #52647d; background: #e8eff7; }
+.pc-guardar p { font-size: .86rem; font-weight: 600; margin-right: auto; }
+.pc-error { color: #ae193d; }
+.pc-exito { color: #087149; }
+.pc-bloqueo { max-width: min(435px, calc(100vw - 20px)); text-align: center; padding: 30px var(--pc-pad); }
+.pc-candado {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #ffedf0;
+  color: #a8173b;
+}
+.pc-marca { font-size: .76rem; letter-spacing: .09em; font-weight: 800; color: var(--pc-texto); }
+.pc-bloqueo h1 { font-size: 1.32rem; line-height: 1.26; letter-spacing: -.025em; margin-top: 6px; }
+.pc-bloqueo p { margin-top: 12px; color: var(--pc-texto); }
+.pc-bloqueo .pc-motivo { background: #fff2f2; border-radius: 10px; font-weight: 600; padding: 12px; color: #86223a; }
+.pc-bloqueo a { margin-top: 22px; }
+.pc-telefono { display: block; margin-top: 10px; font-size: .89rem; font-weight: 600; }
+
+@media (max-width: 500px) {
+  .pc-perfil {
+    width: 100%;
+    max-height: calc(100dvh - 12px);
+    margin-bottom: 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .pc-guardar { flex-direction: column; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .pc-guardar button { width: 100%; }
+  .pc-campos { gap: 13px; }
+  .pc-identidad { align-items: flex-start; }
+  .pc-form .fa-botones:has(.fa-quitar) { display: grid; grid-template-columns: 1fr 1fr .68fr; }
+  .pc-form .fa-botones:has(.fa-quitar) button { flex-direction: column; padding: 8px 3px; gap: 4px; }
+  .pc-resumen { padding-block: 13px; }
+}
+@media (max-width: 365px) {
+  .pc-resumen h3 { font-size: .67rem; }
+  .pc-resumen p { font-size: .8rem; }
+}
+
+.pc-bloqueo .medidor-cuenta { margin: 0 auto 14px; width: 90px; }
+.pc-bloqueo .pc-motivo strong { display: block; font-size: .8rem; margin-bottom: 5px; }
+.pc-bloqueo .pc-motivo { font-weight: 500; text-align: left; }

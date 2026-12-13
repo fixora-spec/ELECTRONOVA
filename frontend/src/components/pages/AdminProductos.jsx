@@ -1,5 +1,6 @@
 // Administración de productos
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { productosService } from '../../services/productos.service';
 import { categoriasService } from '../../services/categorias.service';
 import { Plus, Search } from 'lucide-react';
@@ -121,11 +122,18 @@ function AdminProductos() {
       <div className="admin-cabecera-modulo">
         <div>
           <h2>Gestión de Productos</h2>
-          <p>Administra el catálogo completo de productos.</p>
+          <p>{categorias.length ? 'Administra el catálogo completo de productos.'
+            : 'Crea una categoría para añadir tu primer producto.'}</p>
         </div>
-        <button className="btn-nuevo" onClick={abrirModalNuevo}>
-          <Plus size={20} /> Nuevo Producto
-        </button>
+        {categorias.length ? (
+          <button className="btn-nuevo" onClick={abrirModalNuevo}>
+            <Plus size={20} /> Nuevo Producto
+          </button>
+        ) : (
+          <Link className="btn-nuevo" to="/admin/categorias">
+            <Plus size={20} /> Crear primera categoría
+          </Link>
+        )}
       </div>
 
       {/* Buscador */}
@@ -134,7 +142,7 @@ function AdminProductos() {
           <Search size={18} className="icono-buscar" />
           <input
             type="text"
-            placeholder="Buscar producto por nombre..."
+            placeholder="Buscar por nombre…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />

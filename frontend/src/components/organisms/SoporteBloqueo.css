@@ -1,0 +1,144 @@
+.pc-soporte {
+  --pc-azul: #092e5b;
+  --pc-borde: #dce6f2;
+  --pc-pad: clamp(14px, 4vw, 24px);
+  margin: auto;
+  width: min(540px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 20px 56px rgb(4 29 62 / 22%);
+  background: #fff;
+  color: var(--pc-azul);
+  font-size: .925rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pc-soporte::backdrop { background: rgb(2 23 49 / 58%); backdrop-filter: blur(5px); }
+.pc-bloqueo .sb-activa, .pc-bloqueo .sb-novedad { background: #e4f8ee; color: #046340; }
+.pc-bloqueo .sb-novedad { padding: 10px; font-weight: 650; border-radius: 10px; }
+.pc-bloqueo button, .pc-soporte button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: inherit;
+  background: white;
+  font: inherit;
+  font-weight: 650;
+  font-size: .9rem;
+  border: 1px solid var(--pc-borde);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 9px 12px;
+}
+.pc-bloqueo button { width: 100%; margin-top: 18px; }
+.pc-bloqueo button + button { margin-top: 9px; }
+.pc-bloqueo button svg, .sb-barra button, .pc-soporte .sb-cerrar { flex-shrink: 0; }
+.pc-bloqueo button:hover, .pc-soporte button:enabled:hover { background: #f0f6fd; }
+.pc-bloqueo button.sb-principal, .pc-soporte button.sb-principal { background: var(--pc-azul); border-color: transparent; color: white; }
+.pc-bloqueo button.sb-principal:hover, .pc-soporte button.sb-principal:enabled:hover { background: #12497e; }
+.pc-soporte button:disabled { cursor: wait; opacity: .65; }
+.pc-bloqueo button:focus-visible, .pc-soporte :focus-visible { outline: 3px solid #1479db; outline-offset: 2px; }
+.sb-encabezado, .sb-barra, .sb-autor, #sb-ayuda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sb-encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--pc-borde);
+  background: #fff;
+  padding: 10px var(--pc-pad);
+}
+.sb-encabezado h2 { font-size: 1.22rem; letter-spacing: -.025em; }
+.sb-cuerpo, .sb-form, .sb-chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.sb-cuerpo { padding: 12px var(--pc-pad) var(--pc-pad); }
+.sb-barra { flex-wrap: wrap; font-weight: 650; color: #13567d; font-size: .85rem; }
+.sb-barra button { font-size: .83rem; }
+.sb-chat {
+  max-height: clamp(185px, 33dvh, 325px);
+  padding: 4px;
+  overflow-y: auto;
+  gap: 12px;
+  list-style: none;
+}
+.sb-chat li { max-width: 94%; min-width: 0; padding: 11px 14px; border-radius: 14px; }
+.sb-chat .sb-respuesta { background: #e4f8f3; justify-self: start; border-bottom-left-radius: 3px; }
+.sb-chat .sb-cliente { background: #edf4ff; justify-self: end; border-bottom-right-radius: 3px; }
+.sb-autor { font-size: .82rem; flex-wrap: wrap; gap: 0 14px; margin-bottom: 4px; }
+.sb-autor time { font-size: .75rem; color: #405a75; }
+.sb-chat p { white-space: pre-wrap; }
+.sb-chat .fa-vista { margin-top: 8px; }
+.sb-form label { font-weight: 700; }
+.sb-form textarea {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  margin-block: -8px;
+  border-radius: 10px;
+  border: 1px solid #b6cbe5;
+  padding: 11px 13px;
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+  color: var(--pc-azul);
+}
+.sb-form textarea::placeholder { color: #566d88; }
+#sb-ayuda, .sb-aviso { font-size: .82rem; color: #455f7c; }
+.sb-error { border-radius: 10px; padding: 10px 12px; font-size: .87rem; color: #86223a; background: #fff2f2; }
+@media (max-width: 500px) {
+  .pc-soporte {
+    width: 100%;
+    margin-bottom: 0;
+    max-height: calc(100dvh - 12px);
+    border-radius: 18px 18px 0 0;
+  }
+  .sb-cuerpo { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .sb-barra button { padding-inline: 8px; }
+  .sb-chat li { padding: 10px; }
+}
+
+.pc-bloqueo { padding-top: 12px; }
+.pc-bloqueo button.sb-invitado {
+  justify-content: flex-start;
+  width: fit-content;
+  gap: 6px;
+  margin: 0 0 6px -6px;
+  padding-inline: 8px;
+  border: none;
+  color: #145587;
+  font-size: .875rem;
+}
+.pc-bloqueo button:disabled { opacity: .7; cursor: wait; }
+.pc-bloqueo .sb-error { margin: 0 0 12px; color: #86223a; }
+.sb-cerrada { background: #eff4fa; color: #405a75; border-radius: 12px; padding: 12px; }
+
+.pc-bloqueo h1:focus { outline: none; }
+@media (max-height: 490px) and (orientation: landscape) {
+  .pc-bloqueo {
+    width: min(580px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 18px);
+    padding-block: 8px 14px;
+  }
+  .pc-bloqueo .pc-candado, .pc-bloqueo .medidor-cuenta {
+    position: absolute;
+    top: 8px;
+    right: var(--pc-pad);
+    width: 46px;
+    height: 46px;
+  }
+  .pc-bloqueo .pc-candado svg { width: 22px; }
+  .pc-bloqueo h1 { font-size: 1.18rem; margin-top: 0; }
+  .pc-bloqueo p { margin-top: 7px; }
+  .pc-bloqueo button { margin-top: 10px; }
+}

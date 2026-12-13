@@ -1,5 +1,5 @@
 // Modal de detalle de producto
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import './ModalProductoDetalle.css';
 
 import BotonAgregarCarrito from '../atoms/BotonAgregarCarrito';
@@ -10,24 +10,32 @@ import GaleriaProducto from '../molecules/GaleriaProducto';
 import SeccionDetalleProducto from '../molecules/SeccionDetalleProducto';
 
 export default function ModalProductoDetalle({ producto, onClose }) {
+  const dialogo = useRef(null);
+
   useEffect(() => {
-    if (producto) {
-      document.body.style.overflow = 'hidden';
-    }
+    if (!producto) return;
+    const ventana = dialogo.current;
+    const desbordamiento = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    ventana.showModal();
     return () => {
-      document.body.style.overflow = 'auto';
+      ventana.close();
+      document.body.style.overflow = desbordamiento;
     };
   }, [producto]);
 
   if (!producto) return null;
 
-  const handleModalClick = (e) => {
-    e.stopPropagation();
-  };
-
   return (
-    <div className="modal-detalle-overlay" onClick={onClose}>
-      <div className="modal-detalle-contenido" onClick={handleModalClick}>
+    <dialog ref={dialogo} className="modal-detalle-overlay" aria-labelledby="titulo-ficha"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      onCancel={e => {
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+          onClose();
+        }
+      }}>
+      <div className="modal-detalle-contenido">
         <BotonCerrarModal onClick={onClose} />
 
         <div className="modal-detalle-grid">
@@ -39,10 +47,10 @@ export default function ModalProductoDetalle({ producto, onClose }) {
           {/* Información del producto */}
           <div className="detalle-info">
             <span className="detalle-categoria">
-              {producto.idCategoria?.nombre || 'Categoría no especificada'}
+              {producto.idCategoria?.nombre || 'Producto'}
             </span>
 
-            <h2 className="detalle-titulo">{producto.nombre}</h2>
+            <h2 id="titulo-ficha" className="detalle-titulo">{producto.nombre}</h2>
 
             <div className="detalle-precio-estado">
               <PrecioProducto precio={producto.precio} />
@@ -60,7 +68,7 @@ export default function ModalProductoDetalle({ producto, onClose }) {
             <div className="detalle-secciones">
               {producto.descripcionCompleta && (
                 <SeccionDetalleProducto
-                  titulo="Descripción Completa"
+                  titulo="Descripción"
                   contenido={producto.descripcionCompleta}
                 />
               )}
@@ -74,7 +82,7 @@ export default function ModalProductoDetalle({ producto, onClose }) {
 
               {producto.especificacionesTec && (
                 <SeccionDetalleProducto
-                  titulo="Especificaciones Técnicas"
+                  titulo="Especificaciones técnicas"
                   contenido={producto.especificacionesTec}
                   preformateado={true}
                 />
@@ -83,6 +91,6 @@ export default function ModalProductoDetalle({ producto, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

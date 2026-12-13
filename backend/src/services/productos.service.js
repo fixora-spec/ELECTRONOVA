@@ -12,7 +12,7 @@ const consultarPaginado = async (query = {}, page = 1, limit = 10) => {
   const [productos, total] = await Promise.all([
     Producto.find(query)
       .populate("idCategoria")
-      .populate({ path: "imagenes", perDocumentLimit: 1 })
+      .populate({ path: "imagenes", perDocumentLimit: 1, options: { sort: { _id: 1 } } })
       .sort({ updatedAt: -1, fechaRegistro: -1 })
       .skip(skip)
       .limit(limite),
@@ -52,15 +52,16 @@ const guardarImagenesProducto = async (idProducto, archivos = []) => {
 
 // Servicio de productos
 const productosService = {
-  async getProductos(page = 1, limit = 10, soloActivos = false) {
+  async getProductos(page = 1, limit = 10, soloActivos = false, soloDestacados = false) {
     const query = soloActivos ? { estado: true } : {};
+    if (soloDestacados) query.productoDestacado = true;
     return consultarPaginado(query, page, limit);
   },
 
   async getProductoById(id) {
     const producto = await Producto.findById(id)
       .populate("idCategoria")
-      .populate("imagenes");
+      .populate({ path: "imagenes", options: { sort: { _id: 1 } } });
 
     if (!producto) {
       throw new Error("Producto no encontrado");
@@ -70,8 +71,8 @@ const productosService = {
   },
 
   async crearProducto(datosProducto, archivos = []) {
-    if (archivos && archivos.length > 5) {
-      throw new Error("No se pueden subir más de 5 imágenes por producto.");
+    if (archivos && archivos.length > 3) {
+      throw new Error("No se pueden subir más de 3 imágenes por producto.");
     }
 
     const nuevoProducto = new Producto(datosProducto);
@@ -81,7 +82,7 @@ const productosService = {
 
     return await Producto.findById(guardado._id)
       .populate("idCategoria")
-      .populate("imagenes");
+      .populate({ path: "imagenes", options: { sort: { _id: 1 } } });
   },
 
   async actualizarProducto(id, datos, archivos = [], imagenesExistentesRaw) {
@@ -93,14 +94,14 @@ const productosService = {
           const match = u.match(/(\/uploads\/.*)/);
           return match ? match[1] : u;
         });
-      } catch (e) {
-        console.error("[productosService] Error al parsear imagenesExistentes:", e);
+      } catch {
+        throw new Error("Revisa la lista de imágenes que deseas conservar.");
       }
     }
 
     const totalImages = urlsExistentes.length + (archivos ? archivos.length : 0);
-    if (totalImages > 5) {
-      throw new Error("No se pueden tener más de 5 imágenes en total por producto.");
+    if (totalImages > 3) {
+      throw new Error("No se pueden tener más de 3 imágenes en total por producto.");
     }
 
     if (datos.productoDestacado === "true") datos.productoDestacado = true;
@@ -127,7 +128,7 @@ const productosService = {
 
     return await Producto.findById(id)
       .populate("idCategoria")
-      .populate("imagenes");
+      .populate({ path: "imagenes", options: { sort: { _id: 1 } } });
   },
 
   async eliminarProducto(id) {
@@ -161,7 +162,10 @@ const productosService = {
       "y", "en", "para", "por", "con", "a"
     ]);
 
-    const allTokens = textoLimpio.split(/\s+/).filter(Boolean);
+    // Variantes habituales al buscar un portalámparas en el catálogo local.
+    const allTokens = textoLimpio.split(/\s+/).filter(Boolean).map(t =>
+      /^(?:soquets?|soquetes?|sockets?|sokets?|socks?|z[oó]calos?|portal[aá]mparas?)$/i.test(t) ? "soquete" : t
+    );
     const significant = allTokens.filter((t) => !STOP_WORDS.has(t.toLowerCase()));
     const tokens = significant.length > 0 ? significant : allTokens;
 

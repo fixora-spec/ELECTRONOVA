@@ -1,10 +1,16 @@
 import jwt from "jsonwebtoken";
+import { createHash, randomUUID } from "node:crypto";
+import { passwordNueva } from "../schemas/auth.schema.js";
 import { obtenerSecretoJwt } from "../config/jwt.js";
 import dns from "node:dns/promises";
 import { Administrador } from "../models/Administrador.js";
 import { Usuario } from "../models/Usuario.js";
+import { camposCuenta, comprobarAccesoCliente } from "./cuenta.service.js";
 import { Sesion } from "../models/Sesion.js";
-import { enviarCorreoRecuperacion } from "../utils/email.util.js";
+import argon2 from "argon2";
+import {
+  solicitarReto, consumirReto, vinculoCuenta, consumirPermiso, permisoInvalido,
+} from "./codigosCorreo.service.js";
 
 // Listas de dominios de correo
 const DOMINIOS_TEMPORALES = new Set([
@@ -97,125 +103,117 @@ const capitalizarTexto = (texto = "") =>
       (_, espacio, primera, resto) => `${espacio}${primera.toUpperCase()}${resto.toLowerCase()}`
     );
 
-const normalizarRol = (rol) => {
-  const rolUpper = String(rol || "CLIENTE").toUpperCase();
-  if (["ADMIN", "ADMINISTRATOR", "ADMINISTRADOR"].includes(rolUpper)) return "ADMINISTRATOR";
-  if (rolUpper === "VENDEDOR") return "VENDEDOR";
-  return "CLIENTE";
-};
+const esAdministrador = (cuenta) =>
+  ["ADMIN", "ADMINISTRATOR", "ADMINISTRADOR"].includes(String(cuenta?.rol).toUpperCase());
 
-const formatearCredenciales = (cuenta, rolStr) => {
-  return {
-    _id: cuenta._id,
-    nombres: cuenta.nombres || cuenta.firstname || cuenta.nombre || "",
-    apellidos: cuenta.apellidos || cuenta.lastname || "",
-    correo: cuenta.correo,
-    rol: rolStr,
-  };
-};
+const formatearCredenciales = (cuenta, rol) => ({
+  _id: cuenta._id,
+  nombres: cuenta.nombres || cuenta.firstname || cuenta.nombre || "",
+  apellidos: cuenta.apellidos || cuenta.lastname || "",
+  correo: cuenta.correo,
+  rol,
+});
 
-const crearSesionYTokens = async ({ cuenta, rolStr, duracionToken = "15m", browser, ip }) => {
-  const jwtSecret = obtenerSecretoJwt();
+const huella = token => createHash("sha256").update(token).digest("hex");
 
+const generarTokens = (user, sid, recordarme, versionAcceso = 0) => {
+  const secret = obtenerSecretoJwt();
+  const base = { id: String(user._id), sid: String(sid), rol: user.rol };
+  if (user.rol === "CLIENTE") base.versionAcceso = versionAcceso;
+  const segundos = (recordarme ? 30 : 7) * 24 * 60 * 60;
   const accessToken = jwt.sign(
-    { id: cuenta._id, correo: cuenta.correo, rol: rolStr },
-    jwtSecret,
-    { expiresIn: duracionToken }
+    { ...base, correo: user.correo, type: "access" }, secret, { expiresIn: "15m" }
   );
-
   const refreshToken = jwt.sign(
-    { id: cuenta._id, type: "refresh" },
-    jwtSecret,
-    { expiresIn: "7d" }
+    { ...base, type: "refresh", recordarme }, secret, { expiresIn: segundos, jwtid: randomUUID() }
   );
-
-  await Sesion.create({
-    userId: cuenta._id,
-    refreshToken,
-    browser,
-    ip,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-  });
-
-  const user = formatearCredenciales(cuenta, rolStr);
-
-  return {
-    accessToken,
-    jwtToken: accessToken,
-    refreshToken,
-    user,
-  };
+  return { accessToken, jwtToken: accessToken, refreshToken, user, refreshMaxAge: segundos * 1000 };
 };
+
+const crearSesionYTokens = async ({ cuenta, rolStr, recordarme = false, browser, ip }) => {
+  const sesion = new Sesion({ userId: cuenta._id, browser, ip });
+  const tokens = generarTokens(formatearCredenciales(cuenta, rolStr), sesion._id, recordarme, cuenta.desbloqueos?.length);
+  sesion.refreshToken = huella(tokens.refreshToken);
+  sesion.expiresAt = new Date(Date.now() + tokens.refreshMaxAge);
+  await sesion.save();
+  return tokens;
+};
+
+const sesionInvalida = () => Object.assign(new Error("Sesión inválida o expirada."), { status: 401 });
+
+export function verificarToken(token, tipo) {
+  const secret = obtenerSecretoJwt();
+  let payload;
+  try {
+    payload = jwt.verify(token, secret, { algorithms: ["HS256"] });
+  } catch {
+    throw sesionInvalida();
+  }
+  if (payload.type !== tipo || !["CLIENTE", "ADMINISTRATOR"].includes(payload.rol)
+      || !/^[a-f0-9]{24}$/i.test(payload.id) || !/^[a-f0-9]{24}$/i.test(payload.sid)) {
+    throw sesionInvalida();
+  }
+  return payload;
+}
+
+// Cada token queda vinculado a una sesión concreta, incluso después de renovar.
+const filtroSesion = ({ sid, id }) => ({
+  _id: sid, userId: id, isRevoked: { $ne: true }, expiresAt: { $gt: new Date() },
+});
+
+// Un registro en espera no crea un usuario ni guarda sus datos de formulario.
+// El HMAC del código queda vinculado a los mismos datos que se confirmarán.
+const vinculoRegistro = datos => [
+  datos.nombres, datos.apellidos, datos.contraseña, datos.gender || "", datos.birthdate || "",
+];
+const correoOcupado = () => Object.assign(
+  new Error("Este correo ya está registrado. Inicia sesión o recupera tu contraseña."), { status: 409 }
+);
+
+async function comprobarDisponibilidad(correo) {
+  const encontrados = await Promise.all([Administrador.exists({ correo }), Usuario.exists({ correo })]);
+  if (encontrados.some(Boolean)) throw correoOcupado();
+}
+
+async function cuentaRecuperable(correo) {
+  const [admin, cliente] = await Promise.all([
+    Administrador.findOne({ correo }).select("_id nombre contraseña rol").lean(),
+    Usuario.findOne({ correo }).select("_id nombre nombres contraseña +desbloqueos").lean(),
+  ]);
+  if (admin) return esAdministrador(admin) ? { modelo: Administrador, cuenta: admin } : null;
+  return cliente ? { modelo: Usuario, cuenta: cliente } : null;
+}
 
 // Servicio de autenticación
 const authService = {
-  async register(datos) {
-    const {
-      firstname,
-      lastname,
-      nombres,
-      apellidos,
-      nombre,
-      gender,
-      birthdate,
-      email,
-      correo,
-      password,
-      contraseña,
-      rol,
-    } = datos;
-
-    const emailFinal = (email || correo || "").toLowerCase().trim();
-    const passwordFinal = password || contraseña;
-    const nombresFinal = capitalizarTexto(nombres || firstname || "");
-    const apellidosFinal = capitalizarTexto(apellidos || lastname || "");
-    const nombreFinal =
-      [nombresFinal, apellidosFinal].filter(Boolean).join(" ").trim() ||
-      capitalizarTexto(nombre || "") ||
-      "Usuario";
-    const rolFinal = normalizarRol(rol);
-
-    const [adminExiste, usuarioExiste] = await Promise.all([
-      Administrador.findOne({ correo: emailFinal }),
-      Usuario.findOne({ correo: emailFinal }),
-    ]);
-
-    if (adminExiste || usuarioExiste) {
-      const err = new Error("El email ya esta registrado");
-      err.code = "P2002";
-      err.status = 400;
-      throw err;
-    }
-
-    const verificacionCorreo = await verificarCorreoExistente(emailFinal);
-    if (!verificacionCorreo.valido) {
-      const err = new Error(verificacionCorreo.motivo);
-      err.code = "INVALID_EMAIL_DOMAIN";
-      err.status = 400;
-      throw err;
-    }
-
-    const nuevoUsuario = new Usuario({
-      nombre: nombreFinal,
-      nombres: nombresFinal,
-      apellidos: apellidosFinal,
-      firstname: nombresFinal,
-      lastname: apellidosFinal,
-      gender,
-      birthdate,
-      correo: emailFinal,
-      contraseña: passwordFinal,
-      rol: rolFinal,
+  async solicitarRegistro(datos) {
+    await comprobarDisponibilidad(datos.correo);
+    const verificacion = await verificarCorreoExistente(datos.correo);
+    if (!verificacion.valido) throw Object.assign(new Error(verificacion.motivo), { status: 400 });
+    return solicitarReto({
+      tipo: "registro", correo: datos.correo, nombre: capitalizarTexto(datos.nombres),
+      vinculo: vinculoRegistro(datos),
     });
+  },
 
-    await nuevoUsuario.save();
-
+  async register(datos) {
+    const { correo, solicitud, pin, contraseña, gender, birthdate } = datos;
+    await consumirReto({ tipo: "registro", correo, solicitud, pin, vinculo: vinculoRegistro(datos) });
+    await comprobarDisponibilidad(correo);
+    const nombres = capitalizarTexto(datos.nombres);
+    const apellidos = capitalizarTexto(datos.apellidos);
+    const nuevoUsuario = new Usuario({
+      nombre: [nombres, apellidos].join(" "), nombres, apellidos, firstname: nombres, lastname: apellidos,
+      gender, birthdate, correo, contraseña, rol: "CLIENTE",
+    });
+    try {
+      await nuevoUsuario.save();
+    } catch (error) {
+      if (error.code === 11000) throw correoOcupado();
+      throw error;
+    }
     return crearSesionYTokens({
-      cuenta: nuevoUsuario,
-      rolStr: rolFinal,
-      duracionToken: "15m",
-      browser: datos.browser || "",
-      ip: datos.ip || "",
+      cuenta: nuevoUsuario, rolStr: "CLIENTE", browser: datos.browser || "", ip: datos.ip || "",
     });
   },
 
@@ -228,31 +226,31 @@ const authService = {
     const recordarme = Boolean(esObjeto ? credenciales.recordarme : recordarmeParam);
     const browser = esObjeto ? credenciales.browser || "" : "";
     const ip = esObjeto ? credenciales.ip || "" : "";
-    const duracionToken = recordarme ? "30d" : "1d";
 
     const admin = await Administrador.findOne({ correo: email });
     if (admin) {
-      if (!(await admin.comparePassword(password))) {
+      if (!esAdministrador(admin) || !(await admin.comparePassword(password))) {
         return { error: "INVALID_CREDENTIALS" };
       }
       return crearSesionYTokens({
         cuenta: admin,
         rolStr: "ADMINISTRATOR",
-        duracionToken,
+        recordarme,
         browser,
         ip,
       });
     }
 
-    const usuario = await Usuario.findOne({ correo: email });
+    const usuario = await Usuario.findOne({ correo: email }).select(camposCuenta);
     if (usuario) {
       if (!(await usuario.comparePassword(password))) {
         return { error: "INVALID_CREDENTIALS" };
       }
+      await comprobarAccesoCliente(usuario);
       return crearSesionYTokens({
         cuenta: usuario,
-        rolStr: normalizarRol(usuario.rol),
-        duracionToken,
+        rolStr: "CLIENTE",
+        recordarme,
         browser,
         ip,
       });
@@ -261,171 +259,96 @@ const authService = {
     return { error: "INVALID_CREDENTIALS" };
   },
 
-  async refrescarToken({ refreshToken, browser = "", ip = "" }) {
-    if (!refreshToken) {
-      const err = new Error("No autorizado. Refresh token no proporcionado");
-      err.status = 401;
-      throw err;
+  async obtenerPerfil({ id, rol, versionAcceso = 0 }, incluirEstado = false) {
+    // El rol firmado identifica la colección. Una cuenta Usuario nunca es administradora.
+    const esAdmin = rol === "ADMINISTRATOR";
+    const modelo = esAdmin ? Administrador : Usuario;
+    const cuenta = await modelo.findById(id).select(esAdmin ? "-contraseña" : "-contraseña " + camposCuenta);
+    if (!cuenta || (esAdmin && !esAdministrador(cuenta))) throw sesionInvalida();
+    const perfil = formatearCredenciales(cuenta, esAdmin ? "ADMINISTRATOR" : "CLIENTE");
+    if (!esAdmin) {
+      // El desbloqueo invalida tanto el token de acceso como el de renovación
+      // en la misma escritura que restablece el saldo, sin reabrir sesiones.
+      if (versionAcceso !== (cuenta.desbloqueos?.length ?? 0)) throw sesionInvalida();
+      const estado = await comprobarAccesoCliente(cuenta);
+      if (incluirEstado) perfil.cuenta = estado;
     }
-
-    const jwtSecret = obtenerSecretoJwt();
-
-    // 1. Verificar firma y expiración del refresh token
-    let payload;
-    try {
-      payload = jwt.verify(refreshToken, jwtSecret);
-    } catch {
-      const err = new Error("Token inválido o expirado");
-      err.status = 403;
-      throw err;
-    }
-
-    if (!payload?.id || payload.type !== "refresh") {
-      const err = new Error("Token de tipo inválido");
-      err.status = 403;
-      throw err;
-    }
-
-    // 2. Buscar en la Base de Datos si ese token sigue siendo válido (no revocado)
-    const sesion = await Sesion.findOne({
-      refreshToken,
-      isRevoked: { $ne: true },
-    });
-
-    if (!sesion) {
-      const err = new Error("Token de refresco inválido o expirado. Inicia sesión nuevamente.");
-      err.status = 403;
-      throw err;
-    }
-
-    // 3. Obtener datos actualizados del usuario o administrador
-    let cuenta = await Administrador.findById(payload.id);
-    let rolStr = "ADMINISTRATOR";
-
-    if (!cuenta) {
-      cuenta = await Usuario.findById(payload.id);
-      if (cuenta) {
-        rolStr = normalizarRol(cuenta.rol);
-      }
-    }
-
-    if (!cuenta) {
-      await Sesion.deleteOne({ _id: sesion._id });
-      const err = new Error("Usuario no encontrado");
-      err.status = 404;
-      throw err;
-    }
-
-    // 4. Rotación de Refresh Token (generar un nuevo Access Token y un nuevo Refresh Token)
-    const newAccessToken = jwt.sign(
-      { id: cuenta._id, correo: cuenta.correo, rol: rolStr },
-      jwtSecret,
-      { expiresIn: "15m" }
-    );
-
-    const newRefreshToken = jwt.sign(
-      { id: cuenta._id, type: "refresh" },
-      jwtSecret,
-      { expiresIn: "7d" }
-    );
-
-    // Actualizar la sesión en la base de datos con el nuevo token (rotación)
-    sesion.refreshToken = newRefreshToken;
-    sesion.browser = browser || sesion.browser;
-    sesion.ip = ip || sesion.ip;
-    sesion.expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await sesion.save();
-
-    const user = formatearCredenciales(cuenta, rolStr);
-
-    return {
-      accessToken: newAccessToken,
-      jwtToken: newAccessToken,
-      refreshToken: newRefreshToken,
-      user,
-    };
+    return perfil;
   },
 
-  async logout({ refreshToken, userId }) {
-    if (refreshToken) {
-      await Sesion.deleteMany({ refreshToken });
+  async verificarSesion(payload) {
+    if (!await Sesion.exists(filtroSesion(payload))) throw sesionInvalida();
+    return authService.obtenerPerfil(payload, true);
+  },
+
+  async refrescarToken({ refreshToken, browser = "", ip = "" }) {
+    const payload = verificarToken(refreshToken, "refresh");
+    const filtro = { ...filtroSesion(payload), refreshToken: huella(refreshToken) };
+    // Un token usado o revocado no puede consultar el estado actual de la cuenta.
+    if (!await Sesion.exists(filtro)) throw sesionInvalida();
+    const user = await authService.obtenerPerfil(payload);
+    const tokens = generarTokens(user, payload.sid, payload.recordarme === true, payload.versionAcceso);
+    // Solo una petición puede sustituir el token anterior. Nunca se recrea una sesión cerrada.
+    const resultado = await Sesion.updateOne(
+      filtro,
+      { $set: {
+        refreshToken: huella(tokens.refreshToken),
+        expiresAt: new Date(Date.now() + tokens.refreshMaxAge),
+        browser,
+        ip,
+      } }
+    );
+    if (!resultado.matchedCount) throw sesionInvalida();
+    return tokens;
+  },
+
+  async logout({ refreshToken, accessToken }) {
+    const filtros = [];
+    if (accessToken) {
+      try {
+        const { id, sid } = verificarToken(accessToken, "access");
+        filtros.push({ _id: sid, userId: id });
+      } catch (error) {
+        if (error.status !== 401) throw error;
+      }
     }
-    if (userId) {
-      await Sesion.deleteMany({ userId });
-    }
+    if (typeof refreshToken === "string" && refreshToken) filtros.push({ refreshToken: huella(refreshToken) });
+    if (filtros.length) await Sesion.deleteMany({ $or: filtros });
     return { message: "Sesión cerrada correctamente" };
   },
 
-  async obtenerPerfil(id) {
-    let cuenta = await Administrador.findById(id).select("-contraseña");
-    let rolStr = "ADMINISTRATOR";
-
-    if (!cuenta) {
-      cuenta = await Usuario.findById(id).select("-contraseña");
-      rolStr = normalizarRol(cuenta?.rol);
-    }
-
-    if (!cuenta) {
-      const err = new Error("Usuario no encontrado.");
-      err.status = 404;
-      throw err;
-    }
-
-    return formatearCredenciales(cuenta, rolStr);
-  },
-
-  async solicitarRecuperacion(correo, originUrl) {
-    const emailNormalizado = (correo || "").toLowerCase().trim();
-    const cuenta =
-      (await Administrador.findOne({ correo: emailNormalizado })) ||
-      (await Usuario.findOne({ correo: emailNormalizado }));
-
-    if (!cuenta) {
-      const err = new Error("No existe una cuenta registrada con ese correo.");
-      err.status = 404;
-      throw err;
-    }
-
-    const secret = obtenerSecretoJwt() + cuenta.contraseña;
-    const token = jwt.sign({ correo: cuenta.correo, id: cuenta._id }, secret, {
-      expiresIn: "15m",
-    });
-
-    const frontendUrl = originUrl || process.env.FRONTEND_URL || "http://localhost:5173";
-    const resetLink = `${frontendUrl}/reset-password?token=${token}&id=${cuenta._id}`;
-
-    const nombreDestinatario = cuenta.nombres
-      ? `${cuenta.nombres} ${cuenta.apellidos || ""}`.trim()
-      : (cuenta.nombre || "Usuario");
-
-    await enviarCorreoRecuperacion({
-      destinatario: cuenta.correo,
-      nombre: nombreDestinatario,
-      resetLink,
+  async solicitarRecuperacion(correo) {
+    const registro = await cuentaRecuperable(correo);
+    const cuenta = registro?.cuenta;
+    return solicitarReto({
+      tipo: "recuperacion", correo, nombre: cuenta?.nombres || cuenta?.nombre,
+      vinculo: vinculoCuenta(cuenta),
     });
   },
 
-  async restablecerContraseña(id, token, nuevaContrasena) {
-    const cuenta = (await Administrador.findById(id)) || (await Usuario.findById(id));
+  async verificarRecuperacion({ correo, solicitud, pin }) {
+    const registro = await cuentaRecuperable(correo);
+    return consumirReto({
+      tipo: "recuperacion", correo, solicitud, pin, vinculo: vinculoCuenta(registro?.cuenta),
+    });
+  },
 
-    if (!cuenta) {
-      const err = new Error("Cuenta no encontrada.");
-      err.status = 404;
-      throw err;
+  async restablecerContraseña({ correo, permiso, nuevaContrasena }) {
+    const validacion = passwordNueva.safeParse(nuevaContrasena);
+    if (!validacion.success) {
+      throw Object.assign(new Error(validacion.error.issues[0].message), { status: 400 });
     }
-
-    const secret = obtenerSecretoJwt() + cuenta.contraseña;
-
-    try {
-      jwt.verify(token, secret);
-    } catch {
-      const err = new Error("El enlace de recuperación es inválido o ha expirado.");
-      err.status = 400;
-      throw err;
-    }
-
-    cuenta.contraseña = nuevaContrasena;
-    await cuenta.save();
+    const registro = await cuentaRecuperable(correo);
+    if (!registro) throw permisoInvalido();
+    const { modelo, cuenta } = registro;
+    await consumirPermiso(correo, vinculoCuenta(cuenta), permiso);
+    // updateOne no ejecuta el hook de save. Hashear antes de escribir y exigir
+    // que la cuenta conserve la contraseña asociada al permiso.
+    const resultado = await modelo.updateOne({
+      _id: cuenta._id, correo, contraseña: cuenta.contraseña,
+    }, { $set: { contraseña: await argon2.hash(nuevaContrasena) } });
+    if (resultado.modifiedCount !== 1) throw permisoInvalido();
+    await Sesion.deleteMany({ userId: cuenta._id });
   },
 };
 

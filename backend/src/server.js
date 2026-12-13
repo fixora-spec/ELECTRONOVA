@@ -1,3 +1,6 @@
+import { Pedido } from "./models/Pedido.js";
+import { Consulta } from "./models/Consulta.js";
+import { CodigoContacto } from "./models/CodigoContacto.js";
 import { app } from "./app.js";
 import { connectDB } from "./config/db.js";
 
@@ -6,10 +9,14 @@ const PORT = Number(process.env.PORT) || 3000;
 
 // Conexión a base de datos
 await connectDB();
+await Pedido.createIndexes();
+await Consulta.createIndexes();
+await CodigoContacto.createIndexes();
 
 // Inicio del servidor
-const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`[Servidor] ELECTRONOVA escuchando en: http://localhost:${PORT}/ y en red local: http://192.168.1.5:${PORT}/`);
+const host = process.argv.includes("--local") ? "127.0.0.1" : "0.0.0.0";
+const server = app.listen(PORT, host, () => {
+  console.log(`[Servidor] ELECTRONOVA en http://${host === "127.0.0.1" ? host : "localhost"}:${PORT}/`);
 });
 
 // Cierre controlado
